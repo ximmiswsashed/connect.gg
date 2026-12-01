@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261201-settings-v1">
+  <link rel="stylesheet" href="style.css?v=20261201-matrix-v1">
   <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
@@ -349,7 +349,7 @@
     <div class="rdp-header" id="rdp-info">
       <div class="rdp-brand">
         <span class="status-dot rdp-status" id="rdp-status-dot"></span>
-        <span id="rdp-title">Connecting...</span>
+        <span id="rdp-title">Entering matrix</span>
       </div>
       <div class="rdp-conn-status" id="rdp-conn-status">Initializing...</div>
       <div class="rdp-actions">
@@ -376,11 +376,11 @@
     </div>
     <div class="rdp-frame-container">
       <section id="connection-report-panel" aria-label="Connection report" hidden style="position:absolute;right:12px;top:48px;z-index:8;width:min(380px,calc(100% - 24px));padding:16px;background:#141416;border:1px solid #52525b;border-radius:12px;"><label for="connection-report-text">Connection report</label><textarea id="connection-report-text" readonly rows="10" style="display:block;width:100%;margin:12px 0;padding:10px;background:#09090b;color:#f7f7f8;border:1px solid #52525b;border-radius:7px;font:13px/1.6 monospace;"></textarea><button id="connection-report-close" class="pc-action" type="button">Close report</button></section>
-      <!-- Bridge state: Connecting spinner -->
+      <!-- Bridge connection status -->
       <div class="stream-placeholder" id="stream-placeholder">
-        <div class="conn-spinner" id="conn-spinner">
-          <div class="spinner-ring"></div>
-          <p id="conn-message">Connecting...</p>
+        <div class="conn-loading">
+          <p id="conn-message" role="status">Entering matrix</p>
+          <div class="matrix-progress" aria-hidden="true"><span></span></div>
         </div>
       </div>
       <!-- Live video feed -->
@@ -396,7 +396,7 @@
   <script src="youtube.js?v=20261201-format-v2"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>
-  <script src="app.js?v=20261201-settings-v1"></script>
+  <script src="app.js?v=20261201-matrix-v1"></script>
 </body>
 </html>
 

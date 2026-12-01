@@ -389,7 +389,7 @@ async function openDesktop(num) {
   $('rdp-info-toggle').textContent='▾';
   $('rdp-info-toggle').setAttribute('aria-label','Show controls');
   document.body.classList.add('viewing-desktop');
-  connMessage.textContent = 'Connecting...';
+  showMatrixLoading();
   rdpConnStatus.textContent = 'Pairing…';
   setOverlayState('connecting');
   try {
@@ -514,7 +514,7 @@ function connectRTC(current,pairingResult) {
     clearInterval(heartbeat);clearInterval(watchdog);heartbeat=watchdog=null;
     pendingInput=[];pressedCodes.clear();heldMouseButtons.clear();controlReady=false;
     closeRTC();controlSocket=null;hasFrame=false;streamFeed.style.display='none';
-    streamPlaceholder.style.display='flex';connMessage.textContent='Connecting...';
+    streamPlaceholder.style.display='flex';showMatrixLoading();
     // Confirm ownership was released before opening a second input transport.
     try{await bridgeFetch('/control/rtc/close',{session},base);}catch(_){
       if(current===epoch)return recoverControl('WebRTC handover failed.');
@@ -713,6 +713,7 @@ function startVideo(current) {
         else if (message.type === 'paused') {
           capturePaused=true; lastFrameAt=performance.now();
           clearHeldInput(); streamFeed.style.display='none'; streamPlaceholder.style.display='flex';
+          streamPlaceholder.classList.remove('matrix-loading');
           connMessage.textContent=message.message || 'Windows desktop unavailable; waiting to resume…';
           rdpConnStatus.textContent='Capture paused';
         } else if (message.type === 'idle') { lastFrameAt = performance.now(); }
@@ -1098,10 +1099,17 @@ function stopConnections() {
   streamPlaceholder.style.display = 'flex';
 }
 
+function showMatrixLoading() {
+  connMessage.textContent = 'Entering matrix';
+  connMessage.title = '';
+  streamPlaceholder.classList.add('matrix-loading');
+}
+
 function failDesktop(message) {
   stopConnections();
   setOverlayState('error');
   rdpConnStatus.textContent = 'Disconnected';
+  streamPlaceholder.classList.remove('matrix-loading');
   connMessage.textContent = /pairing code|password|Account/.test(message)
     ? 'Check your sign-in details and this computer’s connection settings.'
     : 'Couldn’t connect. Check that your computer is online, then try again.';
@@ -1113,7 +1121,7 @@ function recoverControl(reason = 'The control connection was interrupted.') {
   controlRetries=Math.min(controlRetries+1,10);
   const monitor=activeMonitor, delay=Math.min(30000,750*2**Math.min(controlRetries,6));
   stopConnections();
-  connMessage.textContent='Connecting...';
+  showMatrixLoading();
   connMessage.title=reason;
   rdpConnStatus.textContent='Reconnecting…';
   reconnectControlTimer=setTimeout(()=>{reconnectControlTimer=null;openDesktop(monitor);},delay);
