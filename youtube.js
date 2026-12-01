@@ -8,6 +8,7 @@ window.NodeYouTube = (() => {
   let lastQuery='',nextPage='',loading=false,searchVersion=0,apiPromise=null,ready=false,showingHistory=false;
   let browseMode='home',shortItems=[],searchItems=[],shortIndex=-1,explicitBrowse=false;
   let timer=null,lastSync=0,pending=new Map(),syncBusy=false,resumeTarget=null,resumeDeadline=0;
+  let playerTimeout=null,watchingShort=false;
   const validId=id=>/^[A-Za-z0-9_-]{11}$/.test(id||'');
   const validChannel=id=>/^UC[A-Za-z0-9_-]{22}$/.test(id||'');
   const uploadDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(value)&&Number.isFinite(Date.parse(value))?new Date(value):null;
@@ -61,7 +62,7 @@ window.NodeYouTube = (() => {
     }catch(_){if(generation===epoch)el('youtube-history-status').textContent='Saved on this device. Account sync will retry when connected.';}
     finally{if(generation===epoch)syncBusy=false;}
   }
-  function pause(){snapshot();sync();try{yt?.pauseVideo();}catch(_){}clearInterval(timer);timer=null;}
+  function pause(){snapshot();sync();try{yt?.pauseVideo();}catch(_){}clearInterval(timer);timer=null;clearTimeout(playerTimeout);playerTimeout=null;}
   function trackProgress(){
     clearInterval(timer);timer=null;
     if(active&&ready&&yt)timer=setInterval(()=>{snapshot();if(Date.now()-lastSync>10000)sync();},1000);
@@ -81,14 +82,23 @@ window.NodeYouTube = (() => {
     if(apiPromise)return apiPromise;
     apiPromise=new Promise((resolve,reject)=>{
       const previous=window.onYouTubeIframeAPIReady;
-      const timeout=setTimeout(()=>{apiPromise=null;reject(new Error('Player controls did not load. Check your connection and reopen this video to enable saved progress.'));},15000);
-      window.onYouTubeIframeAPIReady=()=>{clearTimeout(timeout);previous?.();resolve();};
       let script=document.querySelector('script[data-node-youtube-api]');
-      if(!script){script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.dataset.nodeYoutubeApi='true';document.head.append(script);}
-      script.onerror=()=>{clearTimeout(timeout);apiPromise=null;script.remove();reject(new Error('Cannot load YouTube playback controls. Check your connection, then reopen the video.'));};
+      const create=!script;
+      if(create){script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.dataset.nodeYoutubeApi='true';}
+      const restore=()=>{if(window.onYouTubeIframeAPIReady===loaded)window.onYouTubeIframeAPIReady=previous;};
+      const failed=()=>{
+        clearTimeout(timeout);restore();apiPromise=null;script.remove();
+        reject(new Error('YouTube controls didn’t load. Try Reload player or Open on YouTube.'));
+      };
+      const loaded=()=>{clearTimeout(timeout);restore();try{previous?.();}finally{resolve();}};
+      const timeout=setTimeout(failed,12000);
+      window.onYouTubeIframeAPIReady=loaded;
+      script.onerror=failed;
+      if(create)document.head.append(script);
     });return apiPromise;
   }
   function destroyPlayer(){
+    clearTimeout(playerTimeout);playerTimeout=null;
     ready=false;resumeTarget=null;playerVersion++;try{yt?.destroy();}catch(_){}yt=null;
     const frame=document.createElement('iframe');frame.id='youtube-player';frame.title='YouTube video player';frame.src='about:blank';
     frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
@@ -104,10 +114,11 @@ window.NodeYouTube = (() => {
     el('youtube-shorts').setAttribute('aria-current','false');
     el('youtube-shorts-navigation').hidden=true;
   }
-  async function play(item,userGesture=true,shortVideo=false){
+  async function play(item,userGesture=true,shortVideo=false,retried=false){
     if(!account||!clean(item))return;
     el('youtube-sort-row').hidden=true;
-    pause();current={...item};showingHistory=false;el('youtube-history-panel').hidden=true;showError('');
+    pause();current={...item};watchingShort=shortVideo;showingHistory=false;el('youtube-history-panel').hidden=true;showError('');
+    playerStatus('');
     stage.hidden=false;area.classList.add('yt-watching','yt-menu-collapsed');el('youtube-menu').setAttribute('aria-expanded','false');
     area.classList.toggle('yt-shorts',shortVideo);area.classList.remove('yt-history');el('youtube-shorts-panel').hidden=!shortVideo;
     el('youtube-shorts-navigation').hidden=!shortVideo;
@@ -120,9 +131,19 @@ window.NodeYouTube = (() => {
     stage.scrollIntoView({behavior:'auto',block:'start'});
     try{
       await loadAPI();if(version!==playerVersion||generation!==epoch||!active)return;
+      const stillCurrent=()=>version===playerVersion&&generation===epoch;
+      const retry=message=>{
+        if(!stillCurrent())return;
+        clearTimeout(playerTimeout);playerTimeout=null;
+        if(active&&!retried){snapshot();play(current,userGesture,shortVideo,true);return;}
+        if(active)playerStatus(message);
+      };
+      playerTimeout=setTimeout(()=>retry('The player didn’t respond. Try Reload player or Open on YouTube.'),8000);
       yt=new window.YT.Player(frame,{events:{
         onReady:event=>{
-          if(version!==playerVersion||generation!==epoch)return;
+          if(!stillCurrent())return;
+          clearTimeout(playerTimeout);playerTimeout=null;
+          if(!active){event.target.pauseVideo();return;}
           resumeTarget=item.position>0?item.position:null;resumeDeadline=Date.now()+5000;
           if(item.position>0)event.target.seekTo(item.position,true);ready=true;
           if(userGesture&&active)event.target.playVideo();else event.target.pauseVideo();
@@ -130,11 +151,22 @@ window.NodeYouTube = (() => {
         },
         onStateChange:()=>{if(version===playerVersion&&generation===epoch){snapshot();sync();}},
         onError:event=>{if(version!==playerVersion||generation!==epoch)return;
-          const messages={100:'This video is no longer available.',101:'This creator does not allow embedded playback. Open it on YouTube.',150:'This creator does not allow embedded playback. Open it on YouTube.',153:'YouTube could not verify this embed. Open the video on YouTube or reload Node.'};
-          showError(messages[event.data]||'This video could not play. Try another video or open it on YouTube.');
+          if(event.data===5){retry('YouTube couldn’t start playback. Try Reload player or Open on YouTube.');return;}
+          clearTimeout(playerTimeout);playerTimeout=null;
+          const messages={100:'This video is no longer available.',101:'This video can only play on YouTube.',150:'This video can only play on YouTube.',153:'YouTube could not verify playback here. Try Open on YouTube.'};
+          playerStatus(messages[event.data]||'This video could not play. Try Reload player or Open on YouTube.');
         }
       }});
-    }catch(failure){if(version===playerVersion&&generation===epoch)showError(failure.message);}
+    }catch(failure){
+      if(version===playerVersion&&generation===epoch&&active){
+        clearTimeout(playerTimeout);playerTimeout=null;
+        playerStatus(failure.message);
+      }
+    }
+  }
+  function playerStatus(message){
+    const notice=el('youtube-player-status');
+    if(notice){notice.textContent=message;notice.hidden=!message;}
   }
   function card(item,historyCard=false){
     const card=document.createElement('article');card.className='youtube-result';
@@ -268,6 +300,10 @@ window.NodeYouTube = (() => {
   function searchFor(query){if(!query.trim())return;const shorts=browseMode==='shorts'&&!showingHistory;lastQuery=query.trim();el('youtube-query').value=lastQuery;home();explicitBrowse=true;browseMode=shorts?'shorts':'search';shortItems=[];searchItems=[];shortIndex=-1;results.replaceChildren();nextPage='';more.hidden=true;if(shorts){area.classList.add('yt-shorts');el('youtube-shorts-panel').hidden=false;el('youtube-shorts').setAttribute('aria-current','page');el('youtube-home').setAttribute('aria-current','false');}search();}
   el('youtube-form').addEventListener('submit',event=>{event.preventDefault();searchFor(el('youtube-query').value);});
   el('youtube-order').addEventListener('change',()=>{if(browseMode==='search'&&lastQuery)searchFor(lastQuery);});
+  el('youtube-reload')?.addEventListener('click',()=>{
+    if(!active||!current||stage.hidden)return;
+    snapshot();play(current,false,watchingShort);
+  });
   el('youtube-format')?.addEventListener('change',()=>{if(browseMode==='search'&&lastQuery)searchFor(lastQuery);});
   for(const id of ['youtube-home','youtube-brand','youtube-all','youtube-back'])el(id).addEventListener('click',browseHome);
   el('youtube-shorts').addEventListener('click',browseShorts);
@@ -302,10 +338,11 @@ window.NodeYouTube = (() => {
       }).catch(()=>{if(generation===epoch)el('youtube-history-status').textContent='Account history is offline. Videos saved on this device are still available.';});
     },
     onNavigate(which){
-      active=which==='youtube';if(!active){pause();return;}
-      // Retain the live iframe/API instance across Node tabs. Destroying it on
-      // every return races YouTube's iframe lifecycle and can leave a blank view.
-      if(!stage.hidden&&current){if(yt)trackProgress();else play(current,false,browseMode==='shorts');return;}
+      const wasActive=active;
+      active=which==='youtube';if(!active){pause();ready=false;return;}
+      // Recreate a hidden iframe when its view becomes visible again.
+      // The old iframe can report ready even after its video surface goes blank.
+      if(!stage.hidden&&current){if(!wasActive)play(current,false,watchingShort);return;}
       // Preserve History and search results rather than reopening an old video.
       if(!current&&!showingHistory&&!explicitBrowse&&history.length)play(history[0],false);
       else if(!showingHistory&&browseMode==='home'&&!loading)browseHome(false);
