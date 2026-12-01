@@ -215,16 +215,12 @@ window.NodeYouTube = (() => {
     area.setAttribute('aria-busy','true');
     el('youtube-sort-row').hidden=mode!=='search'||!stage.hidden;
     try{
-      const options={q:mode==='shorts'?(lastQuery||'popular').slice(0,92)+' #shorts':lastQuery,order:el('youtube-order').value==='date'?'date':'relevance',fresh:!append,shorts:mode==='shorts',...(append&&nextPage?{pageToken:nextPage}:{})};
-      if(mode==='search'){
-        const format=el('youtube-format')?.value||'all';
-        el('youtube-format-note').hidden=format==='all';
-        if(format==='shorts')options.shorts=true;
-        if(format==='videos'){
-          // Exclude the Shorts tag, not all videos under four minutes.
-          const query=lastQuery.replace(/(?:^|\s)-?#shorts(?=\s|$)/gi,' ').trim();
-          options.q=(query||lastQuery).slice(0,90)+' -#shorts';
-        }
+      const format=mode==='shorts'?'shorts':mode==='search'?(el('youtube-format')?.value||'all'):'all';
+      const options={q:mode==='shorts'?(lastQuery||'popular'):lastQuery,order:el('youtube-order').value==='date'?'date':'relevance',fresh:!append,shorts:mode==='shorts',format,...(append&&nextPage?{pageToken:nextPage}:{})};
+      if(mode==='search'&&el('youtube-format-note')){
+        const note=el('youtube-format-note');
+        note.hidden=format==='all';
+        note.textContent='Format filters use video length and shape. Normal shows all matches.';
       }
       let data;
       try{data=await api(mode==='home'?'feed':'search',options);}
@@ -234,6 +230,7 @@ window.NodeYouTube = (() => {
         data=await api('search',{...options,q:'popular videos'});
       }
       if(version!==searchVersion||generation!==epoch)return;
+      if(format!=='all'&&data.format!==format)throw new Error('Run the updated Desktop 1 launcher to use the video format filters.');
       for(const item of data.items||[]){if(!validId(item?.id?.videoId))continue;
         const value={video:item.id.videoId,title:String(item.snippet?.title||'YouTube video'),channel:String(item.snippet?.channelTitle||'YouTube'),channelId:validChannel(item.snippet?.channelId)?item.snippet.channelId:'',publishedAt:uploadDate(item.snippet?.publishedAt)?item.snippet.publishedAt:'',position:0,duration:0,updated:Date.now()/1000};
         if(mode==='shorts'){if(shortItems.some(row=>row.video===value.video))continue;shortItems.push(value);}
@@ -261,10 +258,10 @@ window.NodeYouTube = (() => {
         results.replaceChildren(...displayed.map(item=>card(item)));
       }
       // Empty/filtered pages may still have a valid following page.
-      nextPage=typeof data.nextPageToken==='string'&&data.nextPageToken!==options.pageToken?data.nextPageToken:'';more.hidden=mode==='shorts'||!nextPage;
+      nextPage=typeof data.nextPageToken==='string'&&data.nextPageToken!==options.pageToken?data.nextPageToken:'';more.hidden=(mode==='shorts'&&shortItems.length>0)||!nextPage;
       if(mode==='search'&&options.order==='date'&&data.order!=='date')showError('Your home launcher needs the sorting update. Run the updated Desktop 1.cmd on your home PC, then search again. Only the loaded videos are sorted for now.');
       status(mode==='shorts'?(shortItems.length?'':'No Shorts found. Try another search.'):results.children.length?(mode==='home'?'Fresh videos from YouTube':`${results.children.length} videos for “${lastQuery}”`):nextPage?'No videos on this page. Load more to continue.':'No videos found. Try a different search.');
-      if(mode==='shorts'&&!append&&shortItems.length)openShort(0,false);
+      if(mode==='shorts'&&shortIndex<0&&shortItems.length)openShort(0,false);
     }catch(failure){if(version===searchVersion&&generation===epoch){showError(failure.message);status('Search did not finish. Submit your search again to retry.');}}
     finally{if(version===searchVersion&&generation===epoch){loading=false;searchButton.disabled=more.disabled=false;area.setAttribute('aria-busy','false');if(mode==='shorts')updateShortControls();}}
   }
@@ -285,7 +282,7 @@ window.NodeYouTube = (() => {
     onAccount(next){
       el('youtube-order').value='relevance';el('youtube-sort-row').hidden=true;
       if(el('youtube-format'))el('youtube-format').value='all';
-      el('youtube-format-note').hidden=true;
+      if(el('youtube-format-note'))el('youtube-format-note').hidden=true;
       pause();epoch++;account=next?{...next,id:next.id??'name:'+next.name.normalize('NFKC').toLowerCase()}:null;history=[];current=null;pending=new Map();syncBusy=false;lastSync=0;searchVersion++;loading=false;ready=false;
       destroyPlayer();results.replaceChildren();el('youtube-history-list').replaceChildren();el('youtube-query').value='';el('youtube-history-filter').value='';nextPage='';lastQuery='';stage.hidden=true;el('youtube-history-panel').hidden=true;showingHistory=false;browseMode='home';shortItems=[];searchItems=[];shortIndex=-1;explicitBrowse=false;el('youtube-shorts-panel').hidden=true;area.classList.remove('yt-watching','yt-shorts','yt-history');area.setAttribute('aria-busy','false');showError('');
       el('youtube-history-status').textContent='History is private to your account.';searchButton.disabled=more.disabled=false;more.hidden=true;

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261013-youtube-v2">
+  <link rel="stylesheet" href="style.css?v=20261201-settings-v1">
   <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
@@ -106,6 +106,22 @@
             </div>
           </div>
 
+          <fieldset id="overlay-settings" hidden>
+            <legend>Monitor overlay</legend>
+            <label class="overlay-option" for="overlay-target">Show on
+              <select id="overlay-target"><option value="1">Desktop 1 · Monitor 1</option><option value="2" selected>Desktop 1 · Monitor 2</option></select>
+            </label>
+            <label class="overlay-option" for="overlay-source">Monitor to overlay
+              <select id="overlay-source"><option value="1">Desktop 2 · Monitor 1</option><option value="2" selected>Desktop 2 · Monitor 2</option></select>
+            </label>
+            <label class="overlay-option" for="overlay-threshold">Black color removal
+              <span class="overlay-range">
+                <input id="overlay-threshold" type="range" min="0" max="64" value="18" oninput="document.getElementById('overlay-threshold-value').value=this.value">
+                <output id="overlay-threshold-value" for="overlay-threshold">18</output>
+              </span>
+            </label>
+            <button id="start-monitor-overlay" type="button" class="pc-action" onclick="startMonitorOverlay()">Start overlay and connect</button>
+          </fieldset>
           <div id="error-msg" class="error-message" role="alert"></div>
 
           <button type="submit" id="login-btn" class="btn-login">
@@ -193,8 +209,8 @@
           </div>
         </button>
         <div id="monitors-1" class="monitor-menu" hidden>
-          <button class="pc-action monitor-action" onclick="chooseMonitorTwo(1)">Monitor 1</button>
-          <button class="pc-action monitor-action" onclick="chooseMonitorTwo()">Monitor 2</button>
+          <button class="pc-action monitor-action" onclick="openMonitor(1,1)">Monitor 1</button>
+          <button class="pc-action monitor-action" onclick="openMonitor(1,2)">Monitor 2</button>
           <button class="pc-action" onclick="configurePC(1)">Connection settings</button>
           <button class="pc-action" id="stop-monitor-overlay" onclick="stopMonitorOverlay()" hidden>Stop monitor overlay</button>
           <a class="pc-action download-client" href="https://github.com/ximmiswsashed/connect.gg/releases/download/client-v1/Connect-Client-Desktop-1.exe">Download dependencies</a>
@@ -283,9 +299,9 @@
             <div id="youtube-topics" class="yt-topics" aria-label="Video topics"><button type="button" id="youtube-all" aria-pressed="true">All</button><button type="button" data-youtube-query="Rainbow Six Siege">Rainbow Six Siege</button><button type="button" data-youtube-query="gaming">Gaming</button><button type="button" data-youtube-query="music">Music</button><button type="button" data-youtube-query="technology">Technology</button><button type="button" data-youtube-query="science">Science</button></div>
         <p id="youtube-error" class="youtube-error" role="alert" hidden></p>
         <p id="youtube-status" class="youtube-status" role="status" aria-live="polite">Search YouTube to see videos here.</p>
-        <div id="youtube-sort-row" class="yt-sort-row" hidden><div class="yt-filter-field"><label for="youtube-format">Show</label><select id="youtube-format" aria-describedby="youtube-format-note"><option value="all">All videos</option><option value="videos">Videos only</option><option value="shorts">Shorts only</option></select></div><div class="yt-filter-field"><label for="youtube-order">Sort by</label><select id="youtube-order"><option value="relevance">Relevance</option><option value="date">Newest first</option></select></div><small id="youtube-format-note" hidden>Shorts filters use search tags and may include or miss some videos.</small></div>
+        <div id="youtube-sort-row" class="yt-sort-row" hidden><div class="yt-filter-field"><label for="youtube-format">Show</label><select id="youtube-format" aria-describedby="youtube-format-note"><option value="all">Normal (all videos)</option><option value="videos">Videos only</option><option value="shorts">Shorts only</option></select></div><div class="yt-filter-field"><label for="youtube-order">Sort by</label><select id="youtube-order"><option value="relevance">Relevance</option><option value="date">Newest first</option></select></div><small id="youtube-format-note" hidden>Format filters use video length and shape. Choose Normal for all matches.</small></div>
         <section id="youtube-history-panel" hidden aria-labelledby="youtube-history-title"><h2 id="youtube-history-title" tabindex="-1">Watch history</h2><div class="yt-history-layout"><div><p id="youtube-history-empty">Videos you watch will appear here.</p><div id="youtube-history-list"></div></div><aside class="yt-history-tools"><label for="youtube-history-filter">Search watch history</label><input id="youtube-history-filter" type="search" placeholder="Search watch history" autocomplete="off"><p id="youtube-history-status" role="status">History is private to your account.</p><p>Resume any video exactly where you left off.</p></aside></div></section>
-        <section id="youtube-shorts-panel" hidden aria-labelledby="youtube-shorts-title"><div class="yt-shorts-heading"><h2 id="youtube-shorts-title" tabindex="-1">Shorts</h2><p>Short videos, one at a time.</p></div><p class="yt-shorts-note">Short-video search may also include wider videos.</p></section>
+        <section id="youtube-shorts-panel" hidden aria-labelledby="youtube-shorts-title"><div class="yt-shorts-heading"><h2 id="youtube-shorts-title" tabindex="-1">Shorts</h2><p>Short videos, one at a time.</p></div></section>
         <div class="yt-watch-layout">
         <div id="youtube-stage" class="youtube-stage" hidden>
           <div class="yt-player-viewport"><div class="youtube-frame"><iframe id="youtube-player" title="YouTube video player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
@@ -377,27 +393,10 @@
   <script src="portal-client.js?v=20261117-owner-v1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
-  <script src="youtube.js?v=20261112-format-v1"></script>
+  <script src="youtube.js?v=20261201-format-v2"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>
-  <script src="app.js?v=20261014-rtc-v3"></script>
-  <dialog id="overlay-choice" aria-labelledby="overlay-title">
-    <h2 id="overlay-title">Overlay?</h2>
-    <label class="overlay-option" for="overlay-source">Monitor to overlay
-      <select id="overlay-source"><option value="1">Desktop 2 · Monitor 1</option><option value="2" selected>Desktop 2 · Monitor 2</option></select>
-    </label>
-    <label class="overlay-option" for="overlay-threshold">Black color removal
-      <span class="overlay-range">
-        <input id="overlay-threshold" type="range" min="0" max="64" value="18" oninput="document.getElementById('overlay-threshold-value').value=this.value">
-        <output id="overlay-threshold-value" for="overlay-threshold">18</output>
-      </span>
-    </label>
-    <div class="overlay-actions">
-      <button class="pc-action" onclick="acceptMonitorTwo(true)">Yes</button>
-      <button class="pc-action" onclick="acceptMonitorTwo(false)">No</button>
-      <button class="pc-action" onclick="document.getElementById('overlay-choice').close()">Cancel</button>
-    </div>
-  </dialog>
+  <script src="app.js?v=20261201-settings-v1"></script>
 </body>
 </html>
 

@@ -227,27 +227,28 @@ accountForm.addEventListener('submit',async event=>{
   } finally {submit.disabled=false;}
 });
 
-async function chooseMonitorTwo(monitor = 2) {
-  if (!computers[1]) return configurePC(1);
-  overlayMonitor = monitor;
-  $('overlay-choice').showModal();
-}
-
-async function acceptMonitorTwo(useOverlay) {
+async function startMonitorOverlay() {
   if (overlayStarting) return;
+  if (!computers[1] || !computers[2]) {
+    showError('Save the connection settings for both desktops before starting an overlay.');
+    return;
+  }
   if(soundLevel)primeAudio();
-  const targetMonitor = overlayMonitor;
-  $('overlay-choice').close();
-  if (!useOverlay) { await stopMonitorOverlay(); return openMonitor(1,targetMonitor); }
-  if (!computers[2]) { alert('Set Desktop 2 address and code first, then select the monitor again.'); return configurePC(2); }
+  const targetMonitor = Number($('overlay-target').value);
+  const sourceMonitor = Number($('overlay-source').value);
+  const blackThreshold = Number($('overlay-threshold').value);
+  overlayMonitor = targetMonitor;
   overlayStarting = true;
+  const start = $('start-monitor-overlay');
+  start.disabled = true;
+  hideError();
   try {
     await stopMonitorOverlay();
     const host = await bridgeFetch('/control/pair', {...pairRequest(computers[1].code,targetMonitor),media:false},computers[1].url);
     overlayLink = {host:host.session,hostUrl:computers[1].url,sourceUrl:computers[2].url};
-    const source = await bridgeFetch('/control/pair', {...pairRequest(computers[2].code,Number($('overlay-source').value)),media:false},computers[2].url);
+    const source = await bridgeFetch('/control/pair', {...pairRequest(computers[2].code,sourceMonitor),media:false},computers[2].url);
     overlayLink.source = source.session;
-    await bridgeFetch('/control/overlay',{session:host.session,action:'start',url:computers[2].url,sourceSession:source.session,blackThreshold:Number($('overlay-threshold').value)},computers[1].url);
+    await bridgeFetch('/control/overlay',{session:host.session,action:'start',url:computers[2].url,sourceSession:source.session,blackThreshold},computers[1].url);
     $('stop-monitor-overlay').hidden=false;
     overlayHeartbeat=setInterval(async()=>{
       const link=overlayLink;
@@ -256,13 +257,14 @@ async function acceptMonitorTwo(useOverlay) {
         const state=await bridgeFetch('/control/overlay',{session:link.host,action:'status'},link.hostUrl);
         if(state.active===false && overlayLink===link) {
           await stopMonitorOverlay();
-          rdpConnStatus.textContent='Overlay stopped. Select the monitor again to restart it.';
+          rdpConnStatus.textContent='Overlay stopped. Restart it in Connection settings.';
         }
       } catch (_) { if(overlayLink===link)rdpConnStatus.textContent='Overlay connection interrupted; checking again…'; }
     },10000);
+    transitionTo(dashPage);
     await openMonitor(1,targetMonitor);
-  } catch(error) { await stopMonitorOverlay(); alert(error.message); }
-  finally { overlayStarting=false; }
+  } catch(error) { await stopMonitorOverlay(); showError(error.message); }
+  finally { overlayStarting=false; start.disabled=false; }
 }
 
 async function stopMonitorOverlay() {
@@ -283,7 +285,9 @@ async function stopMonitorOverlay() {
 
 function configurePC(num) {
   selectedPC = num;
-  $('pair-pc-title').textContent = 'Connect Desktop ' + num;
+  $('pair-pc-title').textContent = 'Desktop ' + num + ' connection settings';
+  $('overlay-settings').hidden = num !== 1;
+  hideError();
   bridgeUrlIn.value = computers[num]?.url || '';
   pairingCodeIn.value = computers[num]?.code || '';
   transitionTo(loginPage);
