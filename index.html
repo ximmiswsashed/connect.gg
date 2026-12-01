@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
+  <link rel="stylesheet" href="twitch.css?v=20261201-twitch-v1">
   <link rel="stylesheet" href="node-nav.css?v=20261019-shooter-v1">
   <link rel="stylesheet" href="imposter.css?v=20261117-owner-v1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0b'/%3E%3Cpath d='M9 23V9l14 14V9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -158,6 +159,7 @@
           <button id="nav-youtube" type="button">YouTube</button>
           <button id="nav-soundcloud" type="button">Audius</button>
           <button id="nav-netflix" type="button">Netflix</button>
+          <button id="nav-twitch" type="button">Twitch</button>
           <button id="nav-shooter" type="button">Revenant</button>
         </nav>
         <button id="menu-toggle" class="btn-logout" aria-controls="side-menu" aria-expanded="false">Menu</button>
@@ -335,6 +337,36 @@
           <p class="nf-note">Already signed in? Netflix uses your existing browser session. <a href="https://help.netflix.com/en/node/30081" target="_blank" rel="noopener noreferrer">Supported browsers</a></p>
         </div>
       </section>
+      <section id="twitch-area" hidden aria-labelledby="twitch-title">
+        <header class="tw-header">
+          <h1 id="twitch-title">Twitch</h1>
+          <form id="twitch-form" class="tw-form">
+            <label class="tw-visually-hidden" for="twitch-query">Search Twitch or enter a channel link</label>
+            <input id="twitch-query" type="search" maxlength="160" required autocomplete="off" placeholder="Search live channels or paste a Twitch link">
+            <button class="pc-action" type="submit" value="search">Search</button>
+            <button class="pc-action" type="submit" value="open">Open channel</button>
+          </form>
+        </header>
+        <section id="twitch-watch" hidden aria-labelledby="twitch-watch-title">
+          <div class="tw-section-head">
+            <h2 id="twitch-watch-title" tabindex="-1"></h2>
+            <div class="tw-actions"><button id="twitch-close" class="pc-action" type="button">Close player</button><a id="twitch-open" class="pc-action" target="_blank" rel="noopener noreferrer">Open on Twitch</a></div>
+          </div>
+          <div id="twitch-embed"></div>
+          <p id="twitch-player-status" class="tw-status" role="status" hidden></p>
+        </section>
+        <p id="twitch-status" class="tw-status" role="status" hidden></p>
+        <div id="twitch-feature" hidden></div>
+        <section id="twitch-categories" hidden aria-labelledby="twitch-category-title">
+          <h2 id="twitch-category-title">Browse categories</h2>
+          <div id="twitch-category-list" class="tw-categories"></div>
+        </section>
+        <div class="tw-section-head">
+          <h2 id="twitch-browse-title" tabindex="-1">Live now</h2>
+          <button id="twitch-home" class="pc-action" type="button">Refresh live channels</button>
+        </div>
+        <div id="twitch-streams" class="tw-streams"></div>
+      </section>
       <section id="shooter-area" hidden aria-labelledby="shooter-title">
         <div id="shooter-intro"><svg class="shooter-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 24V8h16M40 8h16v16M56 40v16H40M24 56H8V40M22 32h20M32 22v20"/></svg><h2 id="shooter-title">Revenant</h2><p class="shooter-description">Your next round starts in Oregon.</p><p class="shooter-details">Play solo with bots or use the game's private lobby to connect with friends. Mouse, keyboard and WebGL2 required.</p><button id="shooter-launch" class="btn-login" type="button">Play now</button><p id="shooter-load-status" role="status" aria-live="polite"></p><p class="shooter-details">The game loads only when you play. Leaving this tab ends your current game.</p></div>
         <div id="shooter-session" hidden><div class="shooter-toolbar"><h2>Revenant</h2><div><button id="shooter-fullscreen" class="pc-action" type="button">Fullscreen</button><button id="shooter-exit" class="pc-action" type="button">Exit game</button></div></div><div id="shooter-viewport"><iframe id="shooter-frame" title="Revenant — Oregon tactical shooter" src="about:blank" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe></div></div>
@@ -391,10 +423,11 @@
   </div>
 
   <script src="connect-config.js?v=20260927-connect-v16"></script>
-  <script src="portal-client.js?v=20261117-owner-v1"></script>
+  <script src="portal-client.js?v=20261201-twitch-v1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
   <script src="youtube.js?v=20261201-player-v1"></script>
+  <script src="twitch.js?v=20261201-twitch-v1"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>
   <script src="app.js?v=20261201-decoding-v1"></script>

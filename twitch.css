@@ -1,0 +1,32 @@
+#twitch-area{width:min(1200px,100%);margin:0 auto;padding:16px 0 48px}
+#twitch-area h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em}
+#twitch-area h2{font-size:20px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.tw-header,.tw-section-head,.tw-actions,.tw-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tw-header,.tw-section-head{justify-content:space-between}
+.tw-header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.tw-form{flex:1;max-width:640px}
+.tw-form input{flex:1 1 220px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tw-form input::placeholder{color:#a5a5ae}
+.tw-form .pc-action[type="submit"]{min-height:40px}
+.tw-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tw-status{margin:14px 0;color:var(--muted);line-height:1.55}
+.tw-section-head{margin:20px 0 12px}
+#twitch-watch{scroll-margin-top:32px;margin-bottom:28px}
+#twitch-embed{height:clamp(300px,54vw,555px);width:100%;overflow:hidden;border-radius:10px}
+#twitch-embed:empty{height:0}
+#twitch-embed iframe{display:block;width:100%;height:100%;border:0}
+.tw-streams,.tw-categories{display:grid;gap:18px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.tw-categories{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:112px;overflow-x:auto;padding:5px 5px 10px;margin:7px -5px 0}
+#twitch-categories{margin-top:30px}
+.tw-card{min-width:0;display:grid;gap:5px;align-content:start;text-align:left;border:0;background:none;color:var(--ink)}
+.tw-card strong,.tw-card small{overflow-wrap:anywhere}
+.tw-card small{color:var(--muted);line-height:1.45}
+.tw-cover{position:relative;display:block;overflow:hidden;aspect-ratio:16/9;border-radius:8px;background:var(--panel);border:1px solid var(--line);margin-bottom:4px}
+.tw-cover img{width:100%;height:100%;display:block;object-fit:cover}
+.tw-card:hover .tw-cover{border-color:#aaa}
+.tw-categories .tw-cover{aspect-ratio:3/4}
+.tw-live{position:absolute;left:7px;top:7px;padding:3px 7px;border-radius:4px;background:#101012;color:#fff;font-size:11px;font-weight:800}
+#twitch-feature .tw-card{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;column-gap:20px;width:100%;margin:18px 0 4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#twitch-feature .tw-cover{grid-row:span 2;max-height:340px;margin:0}
+#twitch-feature strong{font-size:clamp(17px,2.4vw,29px);margin-top:9px}
+@media(max-width:650px){.tw-form{flex-basis:100%}.tw-form input{flex-basis:100%}#twitch-feature .tw-card{grid-template-columns:1fr;grid-template-rows:auto}#twitch-feature .tw-cover{grid-row:auto}.tw-streams{grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr))}}

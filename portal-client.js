@@ -179,6 +179,7 @@ window.ConnectPortal = (() => {
     el('shooter-area').hidden=which!=='shooter';
     el('soundcloud-area').hidden=which!=='soundcloud';
     const netflix=el('netflix-area');if(netflix)netflix.hidden=which!=='netflix';
+    const twitch=el('twitch-area');if(twitch)twitch.hidden=which!=='twitch';
     document.body.classList.toggle('browsing-soundcloud',which==='soundcloud');
     document.body.classList.toggle('playing-imposter',which==='game');
     document.body.classList.toggle('browsing-youtube',which==='youtube');
@@ -190,8 +191,10 @@ window.ConnectPortal = (() => {
     el('nav-shooter').setAttribute('aria-current',which==='shooter'?'page':'false');
     el('nav-soundcloud').setAttribute('aria-current',which==='soundcloud'?'page':'false');
     el('nav-netflix')?.setAttribute('aria-current',which==='netflix'?'page':'false');
+    el('nav-twitch')?.setAttribute('aria-current',which==='twitch'?'page':'false');
     window.NodeSoundCloud?.onNavigate(which);
     window.NodeYouTube?.onNavigate(which);
+    window.NodeTwitch?.onNavigate(which);
     window.NodeShooter?.onNavigate(which);
   }
   async function login(name,password) {
@@ -199,6 +202,7 @@ window.ConnectPortal = (() => {
     const result=await api('/api/login',{name,password});window.NodeYouTube?.onAccount(null);window.NodeSoundCloud?.onAccount(null);token=result.token;user=result.user;generation++;
     window.NodeSoundCloud?.onAccount(user);
     window.NodeYouTube?.onAccount(user);
+    window.NodeTwitch?.reset();
     el('signed-in-name').textContent=user.name+(user.admin?' · Admin':'');el('nav-computers').hidden=false;
     const topics=await api('/api/topics',null,'GET');
     el('game-topic').replaceChildren(...topics.topics.map(topic=>{const option=document.createElement('option');option.value=option.textContent=topic;return option;}));
@@ -210,7 +214,7 @@ window.ConnectPortal = (() => {
     el('node-panel-toggle').setAttribute('aria-label','Hide Node menu');
     return user;
   }
-  function logout(){window.NodeSoundCloud?.onAccount(null);window.NodeShooter?.onNavigate('');window.NodeYouTube?.onAccount(null);generation++;clearInterval(poll);poll=null;api('/api/logout').catch(()=>{});token='';user=null;room=null;chatKey='';chatRoundKey='';lastTyped=0;el('game-chat-input').value='';secretOff();el('game-entry').hidden=false;el('game-room').hidden=true;document.body.classList.remove('node-signed-in','node-menu-hidden','browsing-youtube','playing-imposter','playing-shooter','browsing-soundcloud');window.NodeYouTube?.onNavigate('');}
+  function logout(){window.NodeTwitch?.reset();window.NodeSoundCloud?.onAccount(null);window.NodeShooter?.onNavigate('');window.NodeYouTube?.onAccount(null);generation++;clearInterval(poll);poll=null;api('/api/logout').catch(()=>{});token='';user=null;room=null;chatKey='';chatRoundKey='';lastTyped=0;el('game-chat-input').value='';secretOff();el('game-entry').hidden=false;el('game-room').hidden=true;document.body.classList.remove('node-signed-in','node-menu-hidden','browsing-youtube','playing-imposter','playing-shooter','browsing-soundcloud');window.NodeYouTube?.onNavigate('');}
   el('account-toggle').addEventListener('click',()=>{
     registering=!registering;el('account-submit').textContent=registering?'Create account':'Sign in';
     el('account-title').textContent=registering?'Make yourself at home.':'Welcome back.';
@@ -229,6 +233,7 @@ window.ConnectPortal = (() => {
   el('nav-shooter').addEventListener('click',()=>navigate('shooter'));
   el('nav-soundcloud').addEventListener('click',()=>navigate('soundcloud'));
   el('nav-netflix')?.addEventListener('click',()=>navigate('netflix'));
+  el('nav-twitch')?.addEventListener('click',()=>navigate('twitch'));
   el('game-create').addEventListener('click',()=>action('create'));
   el('game-chat-input').addEventListener('input',()=>{lastTyped=Date.now();});
   el('game-vote-ready').addEventListener('click',()=>action('ready_vote',{round:room?.round}));
@@ -271,7 +276,7 @@ window.ConnectPortal = (() => {
   });
   document.addEventListener('visibilitychange',()=>document.body.classList.toggle('motion-paused',document.hidden));
   return {login,logout,view,request:(path,data)=>{
-    if(!token||!['/api/youtube/','/api/soundcloud/'].some(prefix=>path.startsWith(prefix)))return Promise.reject(new Error('Please sign in again.'));
+    if(!token||!['/api/youtube/','/api/soundcloud/','/api/twitch/'].some(prefix=>path.startsWith(prefix)))return Promise.reject(new Error('Please sign in again.'));
     return api(path,data,'POST',16000);
   }};
 })();
