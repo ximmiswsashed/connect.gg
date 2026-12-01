@@ -1100,7 +1100,7 @@ function stopConnections() {
 }
 
 function showMatrixLoading() {
-  connMessage.textContent = 'Entering matrix';
+  connMessage.textContent = 'Decoding';
   connMessage.title = '';
   streamPlaceholder.classList.add('matrix-loading');
 }
