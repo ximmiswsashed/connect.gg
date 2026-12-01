@@ -125,14 +125,15 @@ body.playing-imposter .dash-welcome{margin-bottom:20px}.game-title{font-size:28p
 .info-open #rdp-info-toggle{top:var(--controls-height,40px)}
 .stream-placeholder{height:100%;display:flex;align-items:center;justify-content:center;padding:30px}
 .conn-loading{display:flex;width:min(100%,420px);align-items:center;flex-direction:column;gap:16px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
-.matrix-progress{display:none;width:min(100%,240px);height:8px;border:1px solid #646468;border-radius:999px;background:#111}
-.matrix-progress span{display:block;width:100%;height:100%;border-radius:inherit;background:radial-gradient(ellipse 22px 18px at 0 50%,#111 0 46%,#e3e3e6 51% 96%,#111 100%) repeat-x;background-size:28px 100%}
+.matrix-progress{display:none;position:relative;width:min(100%,240px);height:14px;overflow:hidden;border:1px solid #77777c;border-radius:999px;background:#111}
+.matrix-progress span{display:block;position:absolute;inset:0 0 -32px;background:repeating-linear-gradient(135deg,#e3e3e6 0 11.3137px,#111 11.3137px 22.6274px)}
+.matrix-progress::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0009,transparent 28%,#fff3 44%,transparent 65%,#000a);pointer-events:none}
 .matrix-typing{display:none;color:#dedee2;font:600 16px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.14em}
 .matrix-typing::before{content:"Decoding";animation:matrix-type 2.8s step-end infinite alternate}
 .matrix-loading #conn-message{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .matrix-loading .matrix-typing{display:block}
 .matrix-loading .matrix-progress{display:block}
-.matrix-loading .matrix-progress span{animation:matrix-drift .65s linear infinite}
+.matrix-loading .matrix-progress span{animation:matrix-drift .85s linear infinite}
 @keyframes matrix-type{
   0%{content:"ﾃﾞｺｰﾄﾞ01"}
   9%{content:"Dｴｺｰﾄﾞ01"}
@@ -144,7 +145,8 @@ body.playing-imposter .dash-welcome{margin-bottom:20px}.game-title{font-size:28p
   63%{content:"Decodin1"}
   72%,100%{content:"Decoding"}
 }
-@keyframes matrix-drift{to{background-position-x:28px}}
+/* A 32px rise covers one black-and-white repeat at 45 degrees. */
+@keyframes matrix-drift{to{transform:translateY(-32px)}}
 body.viewing-desktop{overflow:hidden}body.viewing-desktop .page{display:none!important}body.mouse-locked #stream-feed{cursor:none}
 dialog{margin:auto;width:calc(100% - 40px);max-width:410px;padding:28px;border:1px solid #52525d;border-radius:12px;background:var(--panel);color:white}
 dialog::backdrop{background:#000b}dialog h2{font-size:22px;letter-spacing:-.03em}
