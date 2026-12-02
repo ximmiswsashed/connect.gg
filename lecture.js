@@ -46,7 +46,7 @@
     if(dir!==directory || jobs.has(id))return;
     await navigator.locks.request(lockKey(id),{ifAvailable:true},async lock=>{
       if(!lock || dir!==directory || (await metadata(dir,id)).complete)return;
-      const worker=new Worker('lecture-worker.js',{type:'module'}); jobs.set(id,worker);
+      const worker=new Worker('lecture-worker.js?v=2',{type:'module'}); jobs.set(id,worker);
       const result=await new Promise(resolve=>{
         worker.onmessage=({data})=>{
           if(data.status && dir===directory)status(data.status);
@@ -134,7 +134,7 @@
       if(session!==s){s.unlock();return;}
       const file=await s.dir.getFileHandle(s.id+'.wav',{create:true});
       if(session!==s)return;
-      s.worker=new Worker('lecture-worker.js',{type:'module'});
+      s.worker=new Worker('lecture-worker.js?v=2',{type:'module'});
       s.worker.onerror=e=>fail(s,e.message||'Audio storage failed.');
       s.worker.onmessage=({data})=>{
         if(data.error){fail(s,'Recording interrupted. '+data.error);return;}

@@ -43,7 +43,17 @@ function sections(parts) {
   return result;
 }
 async function notes(directory, id) {
-  const audio = await (await directory.getFileHandle(id+'.wav')).getFile();
+  const file = await directory.getFileHandle(id+'.wav');
+  // A browser shutdown can interrupt the write between PCM data and its header.
+  wav = await file.createSyncAccessHandle();
+  try {
+    bytes = Math.max(0, Math.floor((wav.getSize()-44)/2)*2);
+    wav.truncate(44+bytes);
+    checkpoint();
+  } finally {
+    wav.close(); wav=null;
+  }
+  const audio = await file.getFile();
   const info = await directory.getFileHandle(id+'.json',{create:true});
   let parts=[];
   try { parts=JSON.parse(await (await info.getFile()).text()).parts || []; } catch {}
