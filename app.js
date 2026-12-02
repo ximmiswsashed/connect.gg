@@ -16,10 +16,11 @@ const context = streamFeed.getContext('2d', { alpha: false, desynchronized: true
 let pairingCode = '', bridgeUrl = '', remoteSession = null;
 let epoch = 0, controlSocket = null, videoSocket = null, controlReady = false, hasFrame = false;
 let mediaMode = null;
+const viewerBuild = '20261202-resume-v1';
 let rtcViewer=null, rtcSound=null, rtcRoute='WebRTC';
 const rtcCooldowns=new Map();
 const rtcFailures=new Map();
-let connectionReport={build:'20261014-rtc-v3'};
+let connectionReport={build:viewerBuild};
 function connectionReportText(){
   return JSON.stringify({...connectionReport,transport:mediaMode==='rtc'?rtcRoute:mediaMode==='h264'?'HD':mediaMode,
     browserWebRTC:typeof RTCPeerConnection!=='undefined',viewerWebRTC:typeof window.NodeRTC==='function',
@@ -44,6 +45,8 @@ let videoBufferMs = null;
 let heartbeat = null, watchdog = null, moveTimer = null, pendingMove = null;
 let videoReconnectTimer = null, videoRetries = 0, decodeFailures = 0;
 let videoAttemptAt = 0;
+let resumeGraceUntil = 0, reconnectOnResume = false, videoOnResume = false;
+let resumeRtcFailure = null;
 let pendingInput = [], lastSentMove = 0, lastFrameAt = 0, lastPongAt = 0;
 let sourceGeometry = null, activePointer = null, lastPoint = null;
 let sourceViewport = null;
@@ -404,7 +407,7 @@ async function openDesktop(num) {
       throw new Error('Update the home bridge dependencies and restart streamer.py. This viewer needs the 60 FPS bridge.');
     }
     statsAt = performance.now();
-    connectionReport={build:'20261014-rtc-v3',bridgeWebRTC:result.webRTC===true,bridgeTrickleICE:result.trickleICE===true,rtc:rtcFailures.get(base)||null};
+    connectionReport={build:viewerBuild,bridgeWebRTC:result.webRTC===true,bridgeTrickleICE:result.trickleICE===true,rtc:rtcFailures.get(base)||null};
     connectSockets(current, result);
   } catch (error) {
     if (current === epoch) {
@@ -418,6 +421,14 @@ function makeSocket(path) {
   const url = new URL(path, bridgeUrl);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   return new WebSocket(url.href);
+}
+
+function pingControl(input = controlSocket) {
+  if (input?.readyState !== WebSocket.OPEN) return false;
+  try {
+    input.send(JSON.stringify({type:'ping',t:performance.now()}));
+    return true;
+  } catch (_) { return false; }
 }
 
 function connectSockets(current, pairingResult) {
@@ -437,7 +448,10 @@ function connectSockets(current, pairingResult) {
     if (current !== epoch) return;
     try {
       const message = JSON.parse(event.data);
-      if (message.type === 'error') return failDesktop(message.message);
+      if (message.type === 'error') {
+        if (authenticated) return recoverControl(message.message);
+        return failDesktop(message.message);
+      }
       if (message.type === 'input-blocked') {
         clearHeldInput();
         controlNoticeUntil = performance.now()+4000;
@@ -449,14 +463,10 @@ function connectSockets(current, pairingResult) {
         authenticated = true;
         controlReady = true;
         lastPongAt = performance.now();
-        startPreferredVideo(current, pairingResult);
+        if (!videoSocket) startVideo(current);
         if(soundLevel)startAudio(current);
-        heartbeat = setInterval(() => {
-          if (input.readyState === WebSocket.OPEN) {
-            input.send(JSON.stringify({ type: 'ping', t: performance.now() }));
-          }
-        }, 2000);
-        input.send(JSON.stringify({ type: 'ping', t: performance.now() }));
+        heartbeat = setInterval(() => pingControl(input), 2000);
+        pingControl(input);
       } else if (message.type === 'pong') {
         lastPongAt = performance.now();
         rttMs = Math.max(0, lastPongAt - message.t);
@@ -477,18 +487,21 @@ function connectSockets(current, pairingResult) {
     }
     recoverControl(`Control WebSocket closed (code ${code}).`);
   };
+  // A paired session can open video while the independent input socket authenticates.
+  startPreferredVideo(current, pairingResult, true);
   watchdog = setInterval(() => {
-    if (current !== epoch) return;
+    if (current !== epoch || document.hidden) return;
     const now = performance.now();
+    if (now < resumeGraceUntil) return;
     if (!authenticated && now - connectStartedAt > 12000) {
       const reason = opened
         ? 'The control WebSocket opened, but the bridge did not authenticate it within 12 seconds. Check the launcher window.'
         : 'Pairing succeeded, but opening the control WebSocket timed out. Check the tunnel or network. Your saved settings are unchanged.';
       return recoverControl(reason);
     }
-    if (!hasFrame && videoAttemptAt && now - videoAttemptAt > 15000) restartVideo(current);
+    if (controlReady && now - lastPongAt > 20000) recoverControl('The bridge stopped answering control heartbeats for 20 seconds.');
+    else if (!hasFrame && videoAttemptAt && now - videoAttemptAt > 15000) restartVideo(current);
     else if (hasFrame && now - lastFrameAt > 8000) restartVideo(current);
-    else if (controlReady && now - lastPongAt > 20000) recoverControl('The bridge stopped answering control heartbeats for 20 seconds.');
     else updateStats();
   }, 1000);
 }
@@ -507,10 +520,12 @@ function connectRTC(current,pairingResult) {
   videoAttemptAt=started;mediaMode='rtc';videoTargetFps=30;
   const active=()=>current===epoch&&rtcViewer===viewer;
   async function fallback(reason='connection-timeout'){
-    if(!active()||fallingBack)return;fallingBack=true;
+    if(!active()||fallingBack)return;
+    if(document.hidden){resumeRtcFailure=()=>fallback(reason);return;}
+    fallingBack=true;
     connectionReport.rtc=viewer?.report?.(reason)||{reason};
     rtcFailures.set(base,connectionReport.rtc);
-    rtcCooldowns.set(base,Date.now()+300000);
+    rtcCooldowns.set(base,Date.now()+(ready&&hasFrame?300000:900000));
     clearInterval(heartbeat);clearInterval(watchdog);heartbeat=watchdog=null;
     pendingInput=[];pressedCodes.clear();heldMouseButtons.clear();controlReady=false;
     closeRTC();controlSocket=null;hasFrame=false;streamFeed.style.display='none';
@@ -533,8 +548,8 @@ function connectRTC(current,pairingResult) {
       if(!active())return;
       if(message.type==='ready'){
         ready=controlReady=true;controlSocket=input;lastPongAt=performance.now();
-        heartbeat=setInterval(()=>{if(active()&&input.readyState===1)input.send(JSON.stringify({type:'ping',t:performance.now()}));},2000);
-        input.send(JSON.stringify({type:'ping',t:performance.now()}));
+        heartbeat=setInterval(()=>{if(active())pingControl(input);},2000);
+        pingControl(input);
       }else if(message.type==='pong'){
         lastPongAt=performance.now();rttMs=Math.max(0,lastPongAt-message.t);
         if(hasFrame)controlRetries=0;
@@ -560,20 +575,21 @@ function connectRTC(current,pairingResult) {
     onStats(stats){if(active()){receivedBytes+=stats.bytes;videoBufferMs=stats.bufferMs;rtcRoute=stats.route;}}
   });}catch(error){connectionReport.rtc={reason:'browser-setup-failed',stage:'browser-setup'};fallback('browser-setup-failed');return;}
   watchdog=setInterval(()=>{
-    if(!active())return;
+    if(!active()||document.hidden)return;
     const now=performance.now();
-    if((!ready||!hasFrame)&&now-started>25000)return fallback('connection-timeout');
-    if(hasFrame&&now-lastFrameAt>6000)return fallback('video-stalled');
+    if(now<resumeGraceUntil)return;
+    if((!ready||!hasFrame)&&now-started>12000)return fallback('connection-timeout');
     if(ready&&now-lastPongAt>12000)return fallback('input-heartbeat-timeout');
+    if(hasFrame&&now-lastFrameAt>6000)return fallback('video-stalled');
     updateStats();
   },1000);
   viewer.start();
 }
 
-function startPreferredVideo(current, pairingResult) {
+function startPreferredVideo(current, pairingResult, paired = false) {
   h264Available = pairingResult?.h264Socket === true && typeof VideoDecoder !== 'undefined' && typeof EncodedVideoChunk !== 'undefined';
   sourceGeometry = [pairingResult.nativeWidth, pairingResult.nativeHeight];
-  startVideo(current);
+  startVideo(current, paired);
 }
 
 function closeH264Decoder() {
@@ -691,10 +707,10 @@ function startH264Video(current) {
   socket.onclose=()=>{if(active()){videoSocket=null;closeH264Decoder();scheduleVideoReconnect(current);}};
 }
 
-function startVideo(current) {
+function startVideo(current, paired = false) {
   clearTimeout(videoReconnectTimer);
   videoReconnectTimer = null;
-  if (current !== epoch || !controlReady) return;
+  if (current !== epoch || (!controlReady && !paired)) return;
   if(h264Available&&!h264Failed)return startH264Video(current);
   closeH264Decoder();mediaMode='jpeg';
   videoAttemptAt = performance.now();
@@ -758,11 +774,16 @@ function restartVideo(current, socket = videoSocket) {
 
 function scheduleVideoReconnect(current) {
   if (current !== epoch || !controlReady || videoReconnectTimer) return;
+  if (document.hidden) { videoOnResume = true; return; }
   const delay = Math.min(2000, 250 * (2 ** Math.min(videoRetries++, 3)));
   lastFrameAt = performance.now();
   rdpConnStatus.textContent = 'Recovering video…';
   setOverlayState('connecting');
-  videoReconnectTimer = setTimeout(() => startVideo(current), delay);
+  videoReconnectTimer = setTimeout(() => {
+    videoReconnectTimer = null;
+    if(document.hidden){videoOnResume=true;return;}
+    startVideo(current);
+  }, delay);
 }
 
 function ackFrame(frame) {
@@ -1071,6 +1092,9 @@ function stopConnections() {
   stopAudio();
   if (mouseLocked()) document.exitPointerLock();
   epoch++;
+  reconnectOnResume = videoOnResume = false;
+  resumeGraceUntil = 0;
+  resumeRtcFailure = null;
   closeRTC();
   if($('connection-report-panel'))$('connection-report-panel').hidden=true;
   controlReady = hasFrame = false;
@@ -1117,29 +1141,46 @@ function failDesktop(message) {
 }
 
 function recoverControl(reason = 'The control connection was interrupted.') {
-  if(reconnectControlTimer)return;
+  if(reconnectControlTimer||reconnectOnResume)return;
   controlRetries=Math.min(controlRetries+1,10);
   const monitor=activeMonitor, delay=Math.min(30000,750*2**Math.min(controlRetries,6));
   stopConnections();
   showMatrixLoading();
   connMessage.title=reason;
   rdpConnStatus.textContent='Reconnecting…';
-  reconnectControlTimer=setTimeout(()=>{reconnectControlTimer=null;openDesktop(monitor);},delay);
+  if(document.hidden){reconnectOnResume=true;return;}
+  reconnectControlTimer=setTimeout(()=>{
+    reconnectControlTimer=null;
+    if(document.hidden){reconnectOnResume=true;return;}
+    openDesktop(monitor);
+  },delay);
 }
 
 function retryPendingConnection() {
-  if (!rdpOverlay.classList.contains('active')) return;
-  if (reconnectControlTimer) {
+  if (document.hidden || !rdpOverlay.classList.contains('active')) return;
+  if (reconnectControlTimer || reconnectOnResume) {
     clearTimeout(reconnectControlTimer);
     reconnectControlTimer=null;
+    reconnectOnResume=false;
     openDesktop(activeMonitor);
-  } else if (controlReady && performance.now() - lastPongAt > 20000) {
-    recoverControl('The connection was stale after the browser resumed.');
-  } else if (controlReady && hasFrame && performance.now() - lastFrameAt > 8000) {
-    restartVideo(epoch);
+    return;
+  }
+  if(resumeRtcFailure){const resume=resumeRtcFailure;resumeRtcFailure=null;resume();return;}
+  if(!controlReady)return;
+  if(!pingControl()){
+    recoverControl('The control transport closed while the browser was in the background.');
+    return;
+  }
+  // Background timers and video presentation can pause even when the link is healthy.
+  // Give the live transports a chance to answer before treating old timestamps as a failure.
+  resumeGraceUntil=performance.now()+4000;
+  if(!rtcViewer && (videoOnResume || videoReconnectTimer || !videoSocket)){
+    videoOnResume=false;
+    startVideo(epoch);
   }
 }
 window.addEventListener('online', retryPendingConnection);
+window.addEventListener('pageshow', retryPendingConnection);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) retryPendingConnection();
 });
