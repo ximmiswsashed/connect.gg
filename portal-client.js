@@ -179,6 +179,9 @@ window.ConnectPortal = (() => {
     el('shooter-area').hidden=which!=='shooter';
     el('soundcloud-area').hidden=which!=='soundcloud';
     const netflix=el('netflix-area');if(netflix)netflix.hidden=which!=='netflix';
+    const recorder=el('recorder-area');if(recorder)recorder.hidden=which!=='recorder';
+    el('nav-recorder')?.setAttribute('aria-current',which==='recorder'?'page':'false');
+    window.NodeLectures?.onNavigate(which);
     const twitch=el('twitch-area');if(twitch)twitch.hidden=which!=='twitch';
     document.body.classList.toggle('browsing-soundcloud',which==='soundcloud');
     document.body.classList.toggle('playing-imposter',which==='game');
@@ -200,6 +203,7 @@ window.ConnectPortal = (() => {
   async function login(name,password) {
     if(registering){await api('/api/register',{name,password});}
     const result=await api('/api/login',{name,password});window.NodeYouTube?.onAccount(null);window.NodeSoundCloud?.onAccount(null);token=result.token;user=result.user;generation++;
+    window.NodeLectures?.onAccount(user);
     window.NodeSoundCloud?.onAccount(user);
     window.NodeYouTube?.onAccount(user);
     window.NodeTwitch?.reset();
@@ -214,7 +218,7 @@ window.ConnectPortal = (() => {
     el('node-panel-toggle').setAttribute('aria-label','Hide Node menu');
     return user;
   }
-  function logout(){window.NodeTwitch?.reset();window.NodeSoundCloud?.onAccount(null);window.NodeShooter?.onNavigate('');window.NodeYouTube?.onAccount(null);generation++;clearInterval(poll);poll=null;api('/api/logout').catch(()=>{});token='';user=null;room=null;chatKey='';chatRoundKey='';lastTyped=0;el('game-chat-input').value='';secretOff();el('game-entry').hidden=false;el('game-room').hidden=true;document.body.classList.remove('node-signed-in','node-menu-hidden','browsing-youtube','playing-imposter','playing-shooter','browsing-soundcloud');window.NodeYouTube?.onNavigate('');}
+  function logout(){window.NodeLectures?.onAccount(null);window.NodeTwitch?.reset();window.NodeSoundCloud?.onAccount(null);window.NodeShooter?.onNavigate('');window.NodeYouTube?.onAccount(null);generation++;clearInterval(poll);poll=null;api('/api/logout').catch(()=>{});token='';user=null;room=null;chatKey='';chatRoundKey='';lastTyped=0;el('game-chat-input').value='';secretOff();el('game-entry').hidden=false;el('game-room').hidden=true;document.body.classList.remove('node-signed-in','node-menu-hidden','browsing-youtube','playing-imposter','playing-shooter','browsing-soundcloud');window.NodeYouTube?.onNavigate('');}
   el('account-toggle').addEventListener('click',()=>{
     registering=!registering;el('account-submit').textContent=registering?'Create account':'Sign in';
     el('account-title').textContent=registering?'Make yourself at home.':'Welcome back.';
@@ -233,6 +237,7 @@ window.ConnectPortal = (() => {
   el('nav-shooter').addEventListener('click',()=>navigate('shooter'));
   el('nav-soundcloud').addEventListener('click',()=>navigate('soundcloud'));
   el('nav-netflix')?.addEventListener('click',()=>navigate('netflix'));
+  el('nav-recorder')?.addEventListener('click',()=>navigate('recorder'));
   el('nav-twitch')?.addEventListener('click',()=>navigate('twitch'));
   el('game-create').addEventListener('click',()=>action('create'));
   el('game-chat-input').addEventListener('input',()=>{lastTyped=Date.now();});

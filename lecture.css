@@ -1,0 +1,13 @@
+#recorder-area{max-width:52rem;margin:clamp(3rem,9vh,7rem) auto;padding:0 1rem 4rem;color:var(--ink)}
+#recorder-area h1{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.055em;margin:0 0 .7rem}
+#recorder-area p{color:var(--muted);line-height:1.55}
+.lecture-console{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:1.25rem 0;border-block:1px solid var(--line);margin:1.5rem 0 .75rem}
+#lecture-time{font:500 2rem monospace;font-variant-numeric:tabular-nums;margin-right:auto}
+#lecture-status{min-height:1.5em}
+#lecture-list,#lecture-detail{display:flex;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin:1rem 0 2rem}
+#lecture-detail{display:grid}
+#lecture-detail h4{text-transform:capitalize;margin:1rem 0 0}
+#lecture-detail ul{padding-left:1.2rem;line-height:1.6}
+#lecture-detail audio{width:min(100%,36rem)}
+#lecture-detail summary{cursor:pointer}
+#recorder-area button:disabled{opacity:.45;cursor:default}

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
+  <link rel="stylesheet" href="lecture.css">
   <link rel="stylesheet" href="twitch.css?v=20261201-twitch-v1">
   <link rel="stylesheet" href="node-nav.css?v=20261019-shooter-v1">
   <link rel="stylesheet" href="imposter.css?v=20261117-owner-v1">
@@ -159,6 +160,7 @@
           <button id="nav-youtube" type="button">YouTube</button>
           <button id="nav-soundcloud" type="button">Audius</button>
           <button id="nav-netflix" type="button">Netflix</button>
+          <button id="nav-recorder" type="button">Audio recorder</button>
           <button id="nav-twitch" type="button">Twitch</button>
           <button id="nav-shooter" type="button">Revenant</button>
         </nav>
@@ -337,6 +339,19 @@
           <p class="nf-note">Already signed in? Netflix uses your existing browser session. <a href="https://help.netflix.com/en/node/30081" target="_blank" rel="noopener noreferrer">Supported browsers</a></p>
         </div>
       </section>
+      <section id="recorder-area" hidden aria-labelledby="lecture-title">
+        <h1 id="lecture-title">Audio recorder</h1>
+        <p>Record a lecture and get English study notes by topic. Audio stays in this browser’s Lectures folder.</p>
+        <div class="lecture-console">
+          <output id="lecture-time" aria-label="Recording duration" aria-live="off">0:00</output>
+          <button id="lecture-start" class="pc-action" type="button" disabled>Record lecture</button>
+          <button id="lecture-stop" class="pc-action" type="button" disabled>Stop</button>
+        </div>
+        <button id="lecture-folder" class="pc-action" type="button" hidden>Choose audio folder</button>
+        <p id="lecture-status" role="status"></p>
+        <h2>Saved lectures</h2>
+        <div id="lecture-list"></div><article id="lecture-detail"></article>
+      </section>
       <section id="twitch-area" hidden aria-labelledby="twitch-title">
         <header class="tw-header">
           <h1 id="twitch-title">Twitch</h1>
@@ -423,7 +438,8 @@
   </div>
 
   <script src="connect-config.js?v=20260927-connect-v16"></script>
-  <script src="portal-client.js?v=20261201-twitch-v1"></script>
+  <script src="lecture.js"></script>
+  <script src="portal-client.js?v=20261202-lecture-v1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
   <script src="youtube.js?v=20261201-player-v1"></script>
