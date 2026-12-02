@@ -11,3 +11,19 @@
 #lecture-detail audio{width:min(100%,36rem)}
 #lecture-detail summary{cursor:pointer}
 #recorder-area button:disabled{opacity:.45;cursor:default}
+#lecture-name,#lecture-detail input[type=search]{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.65rem .85rem;max-width:100%;margin:.5rem 0}
+#lecture-name{width:min(100%,25rem)}
+#lecture-level{width:clamp(4rem,17vw,10rem);height:.75rem;margin-right:.5rem}
+#lecture-level::-webkit-meter-bar{background:var(--bg);border-color:var(--line)}
+#lecture-level::-webkit-meter-optimum-value{background:var(--ink)}
+#lecture-list button{flex-direction:column;align-items:flex-start;text-align:left;max-width:100%;overflow-wrap:anywhere}
+#lecture-list small{display:block;color:var(--muted);font-size:.72rem}
+.lecture-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.lecture-notes,.lecture-chapter{min-width:0;overflow-wrap:anywhere}
+.lecture-chapter{border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;margin:.7rem 0;background:var(--bg)}
+#lecture-detail .lecture-chapter h4{margin:0}
+.lecture-chapter details{margin:.65rem 0 0}
+.lecture-chapter summary:hover{color:var(--ink)}
+.lecture-seek{font:inherit;font-size:.78rem;font-variant-numeric:tabular-nums;cursor:pointer;margin:0 .55rem .2rem 0;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--raised);padding:.12rem .38rem}
+.lecture-seek:hover,.lecture-seek:focus-visible{border-color:var(--ink)}
+#lecture-detail p[hidden]{display:none}

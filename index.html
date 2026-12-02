@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
-  <link rel="stylesheet" href="lecture.css">
+  <link rel="stylesheet" href="lecture.css?v=3">
   <link rel="stylesheet" href="twitch.css?v=20261201-twitch-v1">
   <link rel="stylesheet" href="node-nav.css?v=20261019-shooter-v1">
   <link rel="stylesheet" href="imposter.css?v=20261117-owner-v1">
@@ -341,8 +341,10 @@
       </section>
       <section id="recorder-area" hidden aria-labelledby="lecture-title">
         <h1 id="lecture-title">Audio recorder</h1>
+        <input id="lecture-name" aria-label="Recording title" placeholder="Recording title (optional)" maxlength="120">
         <div class="lecture-console">
           <output id="lecture-time" aria-label="Recording duration" aria-live="off">0:00</output>
+          <meter id="lecture-level" min="0" max="100" value="0" aria-label="Microphone level"></meter>
           <button id="lecture-start" class="pc-action" type="button" disabled>Record</button>
           <button id="lecture-stop" class="pc-action" type="button" disabled>Stop</button>
         </div>
@@ -437,7 +439,7 @@
   </div>
 
   <script src="connect-config.js?v=20260927-connect-v16"></script>
-  <script src="lecture.js?v=2"></script>
+  <script src="lecture.js?v=3"></script>
   <script src="portal-client.js?v=20261202-lecture-v1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
