@@ -143,3 +143,35 @@ body.browsing-youtube .dash-main{max-width:none;padding:0}
 #youtube-area.yt-shorts.yt-watching .yt-video-title,#youtube-area.yt-shorts.yt-watching .youtube-foot{width:min(440px,calc(100% - var(--yt-rail) * 2 - 16px))}
 @media(max-width:1100px){#youtube-area .yt-history-layout{grid-template-columns:minmax(0,1fr);gap:24px}#youtube-area .yt-history-tools{grid-row:1;position:static;max-width:400px}#youtube-area .yt-history-tools p{display:none}#youtube-area #youtube-history-title{margin-bottom:20px}}
 @media(max-width:700px){#youtube-area .yt-history-row{grid-template-columns:minmax(120px,42%) minmax(0,1fr);gap:12px}#youtube-area .yt-history-video-title{font-size:14px}#youtube-area .yt-history-copy .yt-watch-time{font-size:11px;margin-top:6px}#youtube-area .yt-history-copy .youtube-published{display:none}#youtube-area #youtube-history-title{font-size:28px}#youtube-area .yt-history-day h3{font-size:18px}#youtube-area.yt-shorts.yt-watching .yt-player-viewport{padding:8px;height:calc(100dvh - var(--yt-toolbar-space) - 64px)}}
+#youtube-area #youtube-search-type{flex:0 0 auto;background:#212121;color:inherit;font:inherit;border:0;border-right:1px solid #414141;padding:0 .6rem;max-width:7rem}
+#youtube-area .youtube-frame{position:relative}
+#youtube-player-loading{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:1;background:#191919}
+#youtube-player-loading[hidden],#youtube-channel-view[hidden]{display:none}
+#youtube-player-loading img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.4}
+#youtube-player-loading span{position:relative;padding:.55rem .8rem;border-radius:.5rem;background:#151515df;color:#fff;font-size:.9rem}
+#youtube-channel-view{margin:0 0 1rem}
+.yt-channel-header{display:flex;align-items:flex-start;gap:clamp(.7rem,3vw,1.8rem);padding:1rem 0 1.5rem}
+.yt-channel-avatar{width:clamp(56px,12vw,120px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#232323}
+.yt-channel-header>div{min-width:0}
+#youtube-channel-title{margin:0;font-size:clamp(1.35rem,4vw,2.6rem);overflow-wrap:anywhere}
+#youtube-channel-handle,#youtube-channel-description{color:#b9b9b9;margin:.35rem 0 .85rem;max-width:65ch;overflow-wrap:anywhere}
+#youtube-channel-description{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#youtube-channel-description[hidden],.yt-channel-avatar[hidden],.yt-creator-card img[hidden]{display:none}
+#youtube-area .yt-creator-card{display:flex;align-items:center;gap:.75rem;padding:.8rem;min-width:0;text-align:left;color:inherit;background:#1a1a1a;border:1px solid #343434;border-radius:10px;cursor:pointer}
+#youtube-area .yt-creator-card:hover,#youtube-area .yt-creator-card:focus-visible{background:#292929;border-color:#777}
+.yt-creator-card img{width:clamp(36px,7vw,62px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+.yt-creator-card span{min-width:0;overflow-wrap:anywhere}
+.yt-creator-card small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#b9b9b9;margin-top:.25rem}
+@media(max-width:510px){#youtube-area .youtube-results:has(.yt-creator-card){grid-template-columns:1fr}}
+#youtube-area{width:100%;min-width:0}
+#youtube-area .youtube-form{min-width:0}
+#youtube-area #youtube-search-type{border:1px solid #303030;border-right:0;border-radius:24px 0 0 24px;padding-inline:.8rem .35rem}
+#youtube-area #youtube-query{border-radius:0}
+@media(max-width:700px){
+  #youtube-area .yt-topbar{width:100%;min-width:0}
+  #youtube-area .youtube-form{width:100%;max-width:100%;flex:1 0 100%}
+  #youtube-area #youtube-query{width:0;padding-inline:.6rem}
+  #youtube-area #youtube-search{width:42px}
+  #youtube-area .yt-sidebar{min-width:0;overflow-x:auto;scrollbar-width:thin}
+  #youtube-area .yt-sidebar-button{width:auto;flex:none}
+}

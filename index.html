@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261201-pole-v3">
-  <link rel="stylesheet" href="youtube.css?v=20261112-format-v1">
+  <link rel="stylesheet" href="youtube.css?v=20261203-creators-v1">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
   <link rel="stylesheet" href="lecture.css?v=3">
@@ -324,7 +324,7 @@
           <button id="youtube-menu" class="yt-icon-button" type="button" aria-label="Toggle video menu" aria-controls="youtube-sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
           <button id="youtube-brand" class="yt-brand" type="button" aria-label="YouTube videos"><svg viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" rx="6" fill="#ff0033"/><path d="m12 6 9 5-9 5z" fill="white"/></svg><span id="youtube-title">YouTube</span></button>
         <form id="youtube-form" class="youtube-form" role="search">
-          <div class="youtube-input-row"><input id="youtube-query" type="search" aria-label="Search YouTube videos" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Search" required><button id="youtube-search" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
+          <div class="youtube-input-row"><select id="youtube-search-type" aria-label="Search type"><option value="videos">Videos</option><option value="creators">Creators</option></select><input id="youtube-query" type="search" aria-label="Search YouTube" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Search" required><button id="youtube-search" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
         </form>
           <button id="youtube-history-top" class="yt-icon-button" type="button" aria-label="Watch history" title="Watch history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg></button>
         </header>
@@ -346,9 +346,24 @@
         <div id="youtube-sort-row" class="yt-sort-row" hidden><div class="yt-filter-field"><label for="youtube-format">Show</label><select id="youtube-format" aria-describedby="youtube-format-note"><option value="all">Normal (all videos)</option><option value="videos">Videos only</option><option value="shorts">Shorts only</option></select></div><div class="yt-filter-field"><label for="youtube-order">Sort by</label><select id="youtube-order"><option value="relevance">Relevance</option><option value="date">Newest first</option></select></div><small id="youtube-format-note" hidden>Format filters use video length and shape. Choose Normal for all matches.</small></div>
         <section id="youtube-history-panel" hidden aria-labelledby="youtube-history-title"><h2 id="youtube-history-title" tabindex="-1">Watch history</h2><div class="yt-history-layout"><div><p id="youtube-history-empty">Videos you watch will appear here.</p><div id="youtube-history-list"></div></div><aside class="yt-history-tools"><label for="youtube-history-filter">Search watch history</label><input id="youtube-history-filter" type="search" placeholder="Search watch history" autocomplete="off"><p id="youtube-history-status" role="status">History is private to your account.</p><p>Resume any video exactly where you left off.</p></aside></div></section>
         <section id="youtube-shorts-panel" hidden aria-labelledby="youtube-shorts-title"><div class="yt-shorts-heading"><h2 id="youtube-shorts-title" tabindex="-1">Shorts</h2><p>Short videos, one at a time.</p></div></section>
+        <section id="youtube-channel-view" hidden aria-labelledby="youtube-channel-title">
+          <div class="yt-channel-header">
+            <img id="youtube-channel-avatar" class="yt-channel-avatar" alt="" hidden>
+            <div>
+              <h2 id="youtube-channel-title" tabindex="-1"></h2>
+              <p id="youtube-channel-handle" hidden></p>
+              <p id="youtube-channel-description" hidden></p>
+              <div class="yt-watch-actions">
+                <button id="youtube-channel-back" class="pc-action" type="button">Back</button>
+                <a id="youtube-channel-open" class="pc-action" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+              </div>
+            </div>
+          </div>
+          <h3>Uploads</h3>
+        </section>
         <div class="yt-watch-layout">
         <div id="youtube-stage" class="youtube-stage" hidden>
-          <div class="yt-player-viewport"><div class="youtube-frame"><iframe id="youtube-player" title="YouTube video player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+          <div class="yt-player-viewport"><div class="youtube-frame"><div id="youtube-player-loading" hidden><img id="youtube-player-preview" alt=""><span role="status">Opening video…</span></div><iframe id="youtube-player" title="YouTube video player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
           <div id="youtube-shorts-navigation" class="yt-shorts-navigation" hidden><button id="youtube-shorts-prev" type="button" class="pc-action" aria-label="Previous Short">Previous</button><span id="youtube-shorts-position" role="status"></span><button id="youtube-shorts-next" type="button" class="pc-action" aria-label="Next Short">Next</button></div>
           <h2 id="youtube-video-title" class="yt-video-title"></h2>
           <div class="youtube-foot"><div class="youtube-video-details"><a id="youtube-video-channel" class="yt-video-channel" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"></a><time id="youtube-video-date" class="youtube-published" hidden></time><p id="youtube-player-status" class="youtube-error" role="status" hidden></p></div><div class="yt-watch-actions"><button id="youtube-back" class="pc-action" type="button">Back to videos</button><button id="youtube-reload" class="pc-action" type="button">Reload player</button><a id="youtube-open" class="pc-action" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div></div>
@@ -484,7 +499,7 @@
   <script src="kmk.js?v=1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
-  <script src="youtube.js?v=20261201-player-v1"></script>
+  <script src="youtube.js?v=20261203-creators-v1"></script>
   <script src="twitch.js?v=20261201-twitch-v1"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>
