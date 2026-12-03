@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
   <link rel="stylesheet" href="lecture.css?v=3">
+  <link rel="stylesheet" href="kmk.css?v=1">
   <link rel="stylesheet" href="twitch.css?v=20261201-twitch-v1">
   <link rel="stylesheet" href="node-nav.css?v=20261019-shooter-v1">
   <link rel="stylesheet" href="imposter.css?v=20261117-owner-v1">
@@ -157,6 +158,7 @@
         <nav id="side-menu" class="side-menu" aria-label="Main menu">
           <button id="nav-computers" type="button" aria-current="page">Computers</button>
           <button id="nav-game" type="button">Imposter</button>
+          <button id="nav-kmk" type="button">KMK</button>
           <button id="nav-youtube" type="button">YouTube</button>
           <button id="nav-soundcloud" type="button">Audius</button>
           <button id="nav-netflix" type="button">Netflix</button>
@@ -251,6 +253,44 @@
         </div>
         </div>
       </div>
+      </section>
+      <section id="kmk-area" hidden aria-labelledby="kmk-title">
+        <h1 id="kmk-title">KMK</h1>
+        <div id="kmk-entry">
+          <button id="kmk-create" class="pc-action" type="button">Create lobby</button>
+          <form id="kmk-join">
+            <input id="kmk-join-code" aria-label="Lobby code" placeholder="Lobby code" maxlength="6" minlength="6" required autocomplete="off">
+            <button id="kmk-join-button" class="pc-action" type="submit">Join lobby</button>
+          </form>
+        </div>
+        <p id="kmk-status" role="status"></p>
+        <div id="kmk-lobby" hidden>
+          <div class="kmk-actions">
+            <button id="kmk-code" class="pc-action" type="button" title="Copy lobby code"></button>
+            <button id="kmk-roll" class="pc-action" type="button">Roll names</button>
+            <button id="kmk-leave" class="pc-action" type="button">Leave lobby</button>
+          </div>
+          <div class="kmk-layout">
+            <section class="kmk-board" aria-label="Names">
+              <div id="kmk-reels">
+                <div class="kmk-reel"><span>Kiss</span><strong>—</strong></div>
+                <div class="kmk-reel"><span>Marry</span><strong>—</strong></div>
+                <div class="kmk-reel"><span>Kill</span><strong>—</strong></div>
+              </div>
+              <p id="kmk-waiting" hidden>Waiting for the host to roll.</p>
+              <form id="kmk-picks" aria-label="Your picks" hidden>
+                <label>Kiss<select></select></label>
+                <label>Marry<select></select></label>
+                <label>Kill<select></select></label>
+                <button id="kmk-submit" class="pc-action" type="submit">Save choices</button>
+              </form>
+            </section>
+            <aside class="kmk-results" aria-labelledby="kmk-results-title">
+              <h2 id="kmk-results-title">Player choices</h2>
+              <ul id="kmk-players"></ul>
+            </aside>
+          </div>
+        </div>
       </section>
       <section id="game-area" hidden>
         <div class="dash-welcome"><h2 class="game-title">Find the imposter.</h2><p class="dash-subtitle">One secret word. One person bluffing. Who will you trust?</p></div>
@@ -440,7 +480,8 @@
 
   <script src="connect-config.js?v=20260927-connect-v16"></script>
   <script src="lecture.js?v=3"></script>
-  <script src="portal-client.js?v=20261202-lecture-v1"></script>
+  <script src="portal-client.js?v=20261203-kmk-v1"></script>
+  <script src="kmk.js?v=1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
   <script src="youtube.js?v=20261201-player-v1"></script>
