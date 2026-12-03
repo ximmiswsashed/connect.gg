@@ -119,6 +119,7 @@ body.browsing-youtube .dash-main{max-width:none;padding:0}
 #youtube-area .yt-history-thumbnail progress{position:absolute;bottom:0;left:0;margin:0;height:3px;border-radius:0}
 #youtube-area .yt-history-thumbnail progress::-webkit-progress-value{background:#ff0033}
 #youtube-area .yt-history-thumbnail progress::-moz-progress-bar{background:#ff0033}
+#youtube-area .yt-thumbnail{display:block;position:relative}
 #youtube-area .yt-history-duration{position:absolute;right:6px;bottom:8px;background:#000c;color:#fff;padding:2px 4px;border-radius:4px;font-size:12px;font-variant-numeric:tabular-nums}
 #youtube-area .yt-history-copy{min-width:0;padding-top:1px}
 #youtube-area .yt-history-video-title{display:block;text-align:left;font-family:inherit;font-size:18px;font-weight:500;line-height:1.4;background:none;border:0;color:#f1f1f1;padding:0;margin-bottom:8px;cursor:pointer;overflow-wrap:anywhere}
