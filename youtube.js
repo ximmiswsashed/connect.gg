@@ -9,6 +9,7 @@ window.NodeYouTube = (() => {
   let browseMode='home',shortItems=[],searchItems=[],shortIndex=-1,explicitBrowse=false;
   let timer=null,lastSync=0,pending=new Map(),syncBusy=false,resumeTarget=null,resumeDeadline=0;
   let playerTimeout=null,watchingShort=false;
+  let unavailable=null,playbackDetails=null;
   let channel=null,creatorItems=[],channelReturn=null;
   const searchType=()=>el('youtube-search-type')?.value==='creators'?'creators':'videos';
   const validId=id=>/^[A-Za-z0-9_-]{11}$/.test(id||'');
@@ -32,6 +33,14 @@ window.NodeYouTube = (() => {
   }
   const api=(action,data={})=>window.ConnectPortal.request('/api/youtube/'+action,data);
   const storageKey=()=>account?'node.youtube.history.v1.'+account.id:null;
+  const canResume=item=>item&&(unavailable?.video!==item.video||Date.now()-unavailable.at>=86400000);
+  function setUnavailable(value){
+    unavailable=value;
+    try{
+      const key='node.youtube.unavailable.'+account.id;
+      if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);
+    }catch(_){} // The current session also keeps this in memory.
+  }
   const showError=message=>{error.textContent=message;error.hidden=!message;};
   const status=message=>{el('youtube-status').textContent=message;};
   const time=value=>{const s=Math.max(0,Math.floor(Number(value)||0));return s>=3600?`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
@@ -144,6 +153,9 @@ window.NodeYouTube = (() => {
     if(shortVideo){results.hidden=true;more.hidden=true;updateShortControls();}
     el('youtube-video-title').textContent=item.title;creatorLink(el('youtube-video-channel'),item);publishedLabel(el('youtube-video-date'),item.publishedAt);el('youtube-open').href='https://www.youtube.com/watch?v='+item.video;
     const frame=destroyPlayer(),version=playerVersion,generation=epoch;
+    playbackDetails={state:'Opening',code:retried?playbackDetails?.code:null};
+    el('youtube-copy-details').textContent='Copy playback details';
+    el('youtube-details-text').hidden=true;el('youtube-details-text').value='';
     const params=new URLSearchParams({playsinline:'1',enablejsapi:'1',origin:window.location.origin,start:String(Math.floor(item.position))});
     frame.title=item.title;
     frame.src=`https://www.youtube-nocookie.com/embed/${item.video}?${params}`;
@@ -160,27 +172,30 @@ window.NodeYouTube = (() => {
         if(active&&!retried){snapshot();play(current,userGesture,shortVideo,true);return;}
         if(active){loadingCard.hidden=true;playerStatus(message);}
       };
-      playerTimeout=setTimeout(()=>retry('The player didn’t respond. Try Reload player or Open on YouTube.'),8000);
+      // A slow or backgrounded tab can miss a deadline even when the embed works.
+      // Uncover native playback controls without replacing the iframe.
+      playerTimeout=setTimeout(()=>{if(active&&stillCurrent())loadingCard.hidden=true;},8000);
       yt=new window.YT.Player(frame,{events:{
         onReady:event=>{
           if(!stillCurrent())return;
           clearTimeout(playerTimeout);playerTimeout=null;
           if(!active){event.target.pauseVideo();return;}
           loadingCard.hidden=true;
+          playbackDetails.state='Ready';
           resumeTarget=item.position>0?item.position:null;resumeDeadline=Date.now()+5000;
           if(item.position>0)event.target.seekTo(item.position,true);ready=true;
           if(userGesture&&active){
             event.target.playVideo();
-            // Some players signal ready before either playback or native controls work.
-            if(typeof event.target.getPlayerState==='function')playerTimeout=setTimeout(()=>{
-              const state=event.target.getPlayerState?.();
-              if(state===-1||state===3)retry('YouTube is taking too long to start. Try Reload player or Open on YouTube.');
-            },12000);
           }else event.target.pauseVideo();
           trackProgress();
         },
         onStateChange:event=>{
           if(!stillCurrent())return;
+          playbackDetails.state=({[-1]:'Unstarted',0:'Ended',1:'Playing',2:'Paused',3:'Buffering',5:'Cued'})[event.data]||'Unknown';
+          if(event.data===1){
+            playbackDetails.code=null;
+            if(unavailable?.video===item.video)setUnavailable(null);
+          }
           if([0,1,2,5].includes(event?.data)){
             clearTimeout(playerTimeout);playerTimeout=null;
             playerStatus('');
@@ -196,21 +211,22 @@ window.NodeYouTube = (() => {
         onError:event=>{
           if(!stillCurrent())return;
           const code=Number(event.data);
+          playbackDetails.state='Player error';playbackDetails.code=code;
           if(code===5||code===153){retry('YouTube couldn’t start playback. Try Reload player or Open on YouTube.');return;}
           clearTimeout(playerTimeout);playerTimeout=null;
           loadingCard.hidden=true;
-          if(code===151){
-            // Keep YouTube's native controls and availability message visible.
+          if([100,101,150,151].includes(code)){
+            setUnavailable({video:item.video,at:Date.now()});
             blocked=true;ready=false;clearInterval(timer);timer=null;
-            playerStatus('');
-            return;
           }
+          if(code===151){playerStatus('');return;}
           const messages={100:'This video is no longer available.',101:'This video can only play on YouTube.',150:'This video can only play on YouTube.'};
           playerStatus(messages[code]||'This video could not play. Try Reload player or Open on YouTube.');
         }
       }});
     }catch(failure){
       if(version===playerVersion&&generation===epoch&&active){
+        playbackDetails.state='Player API unavailable';
         clearTimeout(playerTimeout);playerTimeout=null;
         loadingCard.hidden=true;
         playerStatus(failure.message);
@@ -438,6 +454,18 @@ window.NodeYouTube = (() => {
     if(!active||!current||stage.hidden)return;
     snapshot();play(current,false,watchingShort);
   });
+  el('youtube-copy-details').addEventListener('click',async()=>{
+    if(!active||stage.hidden||!current||!playbackDetails)return;
+    const version=playerVersion;
+    const report=['Video: https://www.youtube.com/watch?v='+current.video,'Player: '+playbackDetails.state,'YouTube API error: '+(playbackDetails.code??'none reported')].join('\n');
+    try{
+      await navigator.clipboard.writeText(report);
+      if(version===playerVersion)el('youtube-copy-details').textContent='Copied';
+    }catch(_){
+      if(version!==playerVersion)return;
+      const field=el('youtube-details-text');field.value=report;field.hidden=false;field.focus();field.select();
+    }
+  });
   el('youtube-format')?.addEventListener('change',()=>{if(browseMode==='search'&&lastQuery)searchFor(lastQuery);});
   for(const id of ['youtube-home','youtube-brand','youtube-all'])el(id).addEventListener('click',browseHome);
   el('youtube-back').addEventListener('click',()=>{
@@ -467,7 +495,9 @@ window.NodeYouTube = (() => {
       el('youtube-history-status').textContent='History is private to your account.';searchButton.disabled=more.disabled=false;more.hidden=true;
       el('youtube-shorts-navigation').hidden=true;
       el('youtube-video-title').textContent='';el('youtube-video-channel').textContent='';el('youtube-video-channel').href='https://www.youtube.com/';publishedLabel(el('youtube-video-date'),'');el('youtube-open').href='https://www.youtube.com/';
+      unavailable=null;playbackDetails=null;el('youtube-details-text').value='';el('youtube-details-text').hidden=true;
       if(!next)return;
+      try{unavailable=JSON.parse(localStorage.getItem('node.youtube.unavailable.'+account.id)||'null');}catch(_){unavailable=null;}
       try{history=JSON.parse(localStorage.getItem(storageKey())||'[]').filter(clean).slice(0,200);}catch(_){history=[];}
       const generation=epoch;
       api('history').then(data=>{
@@ -477,7 +507,11 @@ window.NodeYouTube = (() => {
         history=[...merged.values()].sort((a,b)=>b.updated-a.updated).slice(0,200);persist();sync();
         try{localStorage.removeItem('node.youtube.apiKey.v1');}catch(_){}
         if(generation!==epoch)return;
-        if(active&&!current&&!explicitBrowse&&!showingHistory&&history.length)play(history[0],false);if(showingHistory)renderHistory();
+        if(active&&!current&&!explicitBrowse&&!showingHistory&&history.length){
+          if(canResume(history[0]))play(history[0],false);
+          else if(!loading&&!results.children.length)browseHome(false);
+        }
+        if(showingHistory)renderHistory();
       }).catch(()=>{if(generation===epoch)el('youtube-history-status').textContent='Account history is offline. Videos saved on this device are still available.';});
     },
     onNavigate(which){
@@ -485,9 +519,15 @@ window.NodeYouTube = (() => {
       active=which==='youtube';if(!active){pause();ready=false;return;}
       // Recreate a hidden iframe when its view becomes visible again.
       // The old iframe can report ready even after its video surface goes blank.
-      if(!stage.hidden&&current){if(!wasActive)play(current,false,watchingShort);return;}
+      if(!stage.hidden&&current){
+        if(!wasActive){
+          if(canResume(current))play(current,false,watchingShort);
+          else browseHome();
+        }
+        return;
+      }
       // Preserve History and search results rather than reopening an old video.
-      if(!current&&!showingHistory&&!explicitBrowse&&history.length)play(history[0],false);
+      if(!current&&!showingHistory&&!explicitBrowse&&canResume(history[0]))play(history[0],false);
       else if(!showingHistory&&browseMode==='home'&&!loading)browseHome(false);
     }
   };
