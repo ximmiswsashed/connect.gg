@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20261201-pole-v3">
-  <link rel="stylesheet" href="youtube.css?v=20261203-creators-v1">
+  <link rel="stylesheet" href="youtube.css?v=20261203-playback-v2">
   <link rel="stylesheet" href="soundcloud.css?v=20261105-audius-v1">
   <link rel="stylesheet" href="netflix.css?v=20261109-netflix-v1">
   <link rel="stylesheet" href="lecture.css?v=3">
@@ -363,7 +363,16 @@
         </section>
         <div class="yt-watch-layout">
         <div id="youtube-stage" class="youtube-stage" hidden>
-          <div class="yt-player-viewport"><div class="youtube-frame"><div id="youtube-player-loading" hidden><img id="youtube-player-preview" alt=""><span role="status">Opening video…</span></div><iframe id="youtube-player" title="YouTube video player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+          <div class="yt-player-viewport">
+            <div class="youtube-frame">
+              <div id="youtube-player-loading" hidden><img id="youtube-player-preview" alt=""><span role="status">Opening video…</span></div>
+              <div id="youtube-unavailable" hidden>
+                <p id="youtube-unavailable-message" role="status"></p>
+                <a id="youtube-unavailable-open" class="pc-action" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+              </div>
+              <iframe id="youtube-player" title="YouTube video player" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            </div>
+          </div>
           <div id="youtube-shorts-navigation" class="yt-shorts-navigation" hidden><button id="youtube-shorts-prev" type="button" class="pc-action" aria-label="Previous Short">Previous</button><span id="youtube-shorts-position" role="status"></span><button id="youtube-shorts-next" type="button" class="pc-action" aria-label="Next Short">Next</button></div>
           <h2 id="youtube-video-title" class="yt-video-title"></h2>
           <div class="youtube-foot"><div class="youtube-video-details"><a id="youtube-video-channel" class="yt-video-channel" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"></a><time id="youtube-video-date" class="youtube-published" hidden></time><p id="youtube-player-status" class="youtube-error" role="status" hidden></p></div><div class="yt-watch-actions"><button id="youtube-back" class="pc-action" type="button">Back to videos</button><button id="youtube-reload" class="pc-action" type="button">Reload player</button><a id="youtube-open" class="pc-action" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div></div>
@@ -499,7 +508,7 @@
   <script src="kmk.js?v=1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
-  <script src="youtube.js?v=20261203-creators-v1"></script>
+  <script src="youtube.js?v=20261203-playback-v2"></script>
   <script src="twitch.js?v=20261201-twitch-v1"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>

@@ -147,6 +147,9 @@ body.browsing-youtube .dash-main{max-width:none;padding:0}
 #youtube-area .youtube-frame{position:relative}
 #youtube-player-loading{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:1;background:#191919}
 #youtube-player-loading[hidden],#youtube-channel-view[hidden]{display:none}
+#youtube-area .youtube-frame iframe[hidden],#youtube-unavailable[hidden]{display:none}
+#youtube-unavailable{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.85rem;padding:.6rem;background:#1b1b1b;text-align:center}
+#youtube-unavailable p{margin:0;font-size:clamp(.8rem,2vw,1.05rem)}
 #youtube-player-loading img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.4}
 #youtube-player-loading span{position:relative;padding:.55rem .8rem;border-radius:.5rem;background:#151515df;color:#fff;font-size:.9rem}
 #youtube-channel-view{margin:0 0 1rem}

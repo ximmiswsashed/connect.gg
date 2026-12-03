@@ -110,8 +110,11 @@ window.NodeYouTube = (() => {
     ready=false;resumeTarget=null;playerVersion++;try{yt?.destroy();}catch(_){}yt=null;
     const frame=document.createElement('iframe');frame.id='youtube-player';frame.title='YouTube video player';frame.src='about:blank';
     frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
-    const holder=area.querySelector('.youtube-frame'),poster=el('youtube-player-loading');
-    holder.replaceChildren(poster,frame);return frame;
+    const holder=area.querySelector('.youtube-frame');
+    const unavailable=el('youtube-unavailable');
+    unavailable.hidden=true;
+    holder.replaceChildren(el('youtube-player-loading'),unavailable,frame);
+    return frame;
   }
   function home(){
     el('youtube-sort-row').hidden=true;
@@ -152,7 +155,8 @@ window.NodeYouTube = (() => {
     stage.scrollIntoView({behavior:'auto',block:'start'});
     try{
       await loadAPI();if(version!==playerVersion||generation!==epoch||!active)return;
-      const stillCurrent=()=>version===playerVersion&&generation===epoch;
+      let blocked=false;
+      const stillCurrent=()=>!blocked&&version===playerVersion&&generation===epoch;
       const retry=message=>{
         if(!stillCurrent())return;
         clearTimeout(playerTimeout);playerTimeout=null;
@@ -192,12 +196,29 @@ window.NodeYouTube = (() => {
           loadingCard.hidden=true;
           playerStatus('Press Play in the video to start.');
         },
-        onError:event=>{if(version!==playerVersion||generation!==epoch)return;
-          if(event.data===5||event.data===153){retry('YouTube couldn’t start playback. Try Reload player or Open on YouTube.');return;}
+        onError:event=>{
+          if(!stillCurrent())return;
+          const code=Number(event.data);
+          if(code===5||code===153){retry('YouTube couldn’t start playback. Try Reload player or Open on YouTube.');return;}
           clearTimeout(playerTimeout);playerTimeout=null;
           loadingCard.hidden=true;
-          const messages={100:'This video is no longer available.',101:'This video can only play on YouTube.',150:'This video can only play on YouTube.',153:'YouTube could not verify playback here. Try Open on YouTube.'};
-          playerStatus(messages[event.data]||'This video could not play. Try Reload player or Open on YouTube.');
+          const unavailable={
+            100:'YouTube says this video is unavailable.',
+            101:'This video can only play on YouTube.',
+            150:'This video can only play on YouTube.',
+            151:'YouTube says this video is unavailable (error 151).',
+          }[code];
+          if(unavailable){
+            snapshot();
+            blocked=true;
+            ready=false;
+            clearInterval(timer);timer=null;
+            frame.hidden=true;
+            el('youtube-unavailable-message').textContent=unavailable;
+            el('youtube-unavailable-open').href='https://www.youtube.com/watch?v='+item.video;
+            el('youtube-unavailable').hidden=false;
+          }
+          playerStatus(unavailable||'This video could not play. Try Reload player or Open on YouTube.');
         }
       }});
     }catch(failure){
@@ -469,7 +490,7 @@ window.NodeYouTube = (() => {
       active=which==='youtube';if(!active){pause();ready=false;return;}
       // Recreate a hidden iframe when its view becomes visible again.
       // The old iframe can report ready even after its video surface goes blank.
-      if(!stage.hidden&&current){if(!wasActive)play(current,false,watchingShort);return;}
+      if(!stage.hidden&&current){if(!wasActive&&el('youtube-unavailable').hidden)play(current,false,watchingShort);return;}
       // Preserve History and search results rather than reopening an old video.
       if(!current&&!showingHistory&&!explicitBrowse&&history.length)play(history[0],false);
       else if(!showingHistory&&browseMode==='home'&&!loading)browseHome(false);
