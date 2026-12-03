@@ -111,9 +111,7 @@ window.NodeYouTube = (() => {
     const frame=document.createElement('iframe');frame.id='youtube-player';frame.title='YouTube video player';frame.src='about:blank';
     frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     const holder=area.querySelector('.youtube-frame');
-    const unavailable=el('youtube-unavailable');
-    unavailable.hidden=true;
-    holder.replaceChildren(el('youtube-player-loading'),unavailable,frame);
+    holder.replaceChildren(el('youtube-player-loading'),frame);
     return frame;
   }
   function home(){
@@ -147,10 +145,9 @@ window.NodeYouTube = (() => {
     el('youtube-video-title').textContent=item.title;creatorLink(el('youtube-video-channel'),item);publishedLabel(el('youtube-video-date'),item.publishedAt);el('youtube-open').href='https://www.youtube.com/watch?v='+item.video;
     const frame=destroyPlayer(),version=playerVersion,generation=epoch;
     const params=new URLSearchParams({playsinline:'1',enablejsapi:'1',origin:window.location.origin,start:String(Math.floor(item.position))});
-    // A fresh embed is assigned immediately, even if YouTube's control script is slow.
-    // The retry uses the alternate official player host for browser/network errors.
-    const embedHost=retried?'www.youtube-nocookie.com':'www.youtube.com';
-    frame.title=item.title;frame.src=`https://${embedHost}/embed/${item.video}?${params}`;results.hidden=shortVideo;
+    frame.title=item.title;
+    frame.src=`https://www.youtube-nocookie.com/embed/${item.video}?${params}`;
+    results.hidden=shortVideo;
     if(userGesture){current.updated=Date.now()/1000;remember(current);pending.set(item.video,{...current});sync();}
     stage.scrollIntoView({behavior:'auto',block:'start'});
     try{
@@ -202,23 +199,14 @@ window.NodeYouTube = (() => {
           if(code===5||code===153){retry('YouTube couldn’t start playback. Try Reload player or Open on YouTube.');return;}
           clearTimeout(playerTimeout);playerTimeout=null;
           loadingCard.hidden=true;
-          const unavailable={
-            100:'YouTube says this video is unavailable.',
-            101:'This video can only play on YouTube.',
-            150:'This video can only play on YouTube.',
-            151:'YouTube says this video is unavailable (error 151).',
-          }[code];
-          if(unavailable){
-            snapshot();
-            blocked=true;
-            ready=false;
-            clearInterval(timer);timer=null;
-            frame.hidden=true;
-            el('youtube-unavailable-message').textContent=unavailable;
-            el('youtube-unavailable-open').href='https://www.youtube.com/watch?v='+item.video;
-            el('youtube-unavailable').hidden=false;
+          if(code===151){
+            // Keep YouTube's native controls and availability message visible.
+            blocked=true;ready=false;clearInterval(timer);timer=null;
+            playerStatus('');
+            return;
           }
-          playerStatus(unavailable||'This video could not play. Try Reload player or Open on YouTube.');
+          const messages={100:'This video is no longer available.',101:'This video can only play on YouTube.',150:'This video can only play on YouTube.'};
+          playerStatus(messages[code]||'This video could not play. Try Reload player or Open on YouTube.');
         }
       }});
     }catch(failure){
@@ -490,7 +478,7 @@ window.NodeYouTube = (() => {
       active=which==='youtube';if(!active){pause();ready=false;return;}
       // Recreate a hidden iframe when its view becomes visible again.
       // The old iframe can report ready even after its video surface goes blank.
-      if(!stage.hidden&&current){if(!wasActive&&el('youtube-unavailable').hidden)play(current,false,watchingShort);return;}
+      if(!stage.hidden&&current){if(!wasActive)play(current,false,watchingShort);return;}
       // Preserve History and search results rather than reopening an old video.
       if(!current&&!showingHistory&&!explicitBrowse&&history.length)play(history[0],false);
       else if(!showingHistory&&browseMode==='home'&&!loading)browseHome(false);
