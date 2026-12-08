@@ -1,5 +1,27 @@
 /* Node viewer — paired streaming and native pointer control, protocol 2. */
 const $ = id => document.getElementById(id);
+const blankViewerLaunch = $('blank-viewer-launch');
+if (blankViewerLaunch && window.top === window.self) {
+  blankViewerLaunch.hidden = false;
+  blankViewerLaunch.addEventListener('click', () => {
+    const viewer = window.open('about:blank', '_blank');
+    const status = $('blank-viewer-status');
+    if (!viewer) {
+      status.textContent = 'Allow pop-ups for Node and try again.';
+      status.hidden = false;
+      return;
+    }
+    status.hidden = true;
+    viewer.opener = null;
+    viewer.document.title = 'Node';
+    const frame = viewer.document.createElement('iframe');
+    frame.title = 'Node workspace';
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+    frame.allowFullscreen = true;
+    frame.src = window.location.href;
+    viewer.document.body.append(frame);
+  });
+}
 if ($('viewer-build')) $('viewer-build').textContent = 'Node';
 const accountPage = $('account-page'), accountForm = $('account-form');
 const loginPage = $('login-page'), dashPage = $('dashboard-page'), loginForm = $('login-form');
