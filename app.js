@@ -980,7 +980,7 @@ async function lockGameMouse() {
       if (!['NotSupportedError','TypeError'].includes(error?.name)) throw error;
       await streamFeed.requestPointerLock();
     }
-  } catch (_) { rdpConnStatus.textContent = 'Mouse lock was blocked by your browser. Click the stream, then press - again.'; }
+  } catch (_) { rdpConnStatus.textContent = 'Mouse lock was blocked by your browser. Click the stream, then press the backtick key again.'; }
 }
 function handlePointerLockChange() {
   const locked = mouseLocked();
@@ -995,7 +995,7 @@ function handlePointerLockChange() {
 }
 document.addEventListener('pointerlockchange', handlePointerLockChange);
 document.addEventListener('pointerlockerror', () => {
-  rdpConnStatus.textContent = 'Mouse lock was blocked by your browser. Click the stream, then press - again.';
+  rdpConnStatus.textContent = 'Mouse lock was blocked by your browser. Click the stream, then press the backtick key again.';
 });
 const rawPointerUpdates = 'onpointerrawupdate' in window;
 if (rawPointerUpdates) document.addEventListener('pointerrawupdate', forwardLockedMovement, {passive:true});
@@ -1045,9 +1045,9 @@ streamFeed.addEventListener('wheel', event => {
 
 document.addEventListener('keydown', event => {
   if (!controlReady || !hasFrame || capturePaused) return;
-  const minus=(event.code === 'Minus' || event.code === 'NumpadSubtract' || event.key === '-');
+  const mouseLockShortcut = event.key === "`" || event.code === "Backquote";
   const editable=event.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '');
-  if (minus && rdpOverlay.classList.contains('active') && !editable && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+  if (mouseLockShortcut && rdpOverlay.classList.contains('active') && !editable && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) {
