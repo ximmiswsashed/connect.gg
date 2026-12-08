@@ -13,7 +13,7 @@ if (blankViewerLaunch && window.top === window.self) {
     }
     status.hidden = true;
     viewer.opener = null;
-    viewer.document.title = 'Node';
+    viewer.document.title = 'Login';
     const frame = viewer.document.createElement('iframe');
     frame.title = 'Node workspace';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
