@@ -225,7 +225,7 @@ window.ConnectPortal = (() => {
   function logout(){window.NodeKMK?.reset();window.NodeLectures?.onAccount(null);window.NodeTwitch?.reset();window.NodeSoundCloud?.onAccount(null);window.NodeShooter?.onNavigate('');window.NodeYouTube?.onAccount(null);generation++;clearInterval(poll);poll=null;api('/api/logout').catch(()=>{});token='';user=null;room=null;chatKey='';chatRoundKey='';lastTyped=0;el('game-chat-input').value='';secretOff();el('game-entry').hidden=false;el('game-room').hidden=true;document.body.classList.remove('node-signed-in','node-menu-hidden','browsing-youtube','playing-imposter','playing-shooter','browsing-soundcloud');window.NodeYouTube?.onNavigate('');}
   el('account-toggle').addEventListener('click',()=>{
     registering=!registering;el('account-submit').textContent=registering?'Create account':'Sign in';
-    el('account-title').textContent=registering?'Make yourself at home.':'Home | Schology';
+    el('account-title').textContent=registering?'Make yourself at home.':'Login';
     el('account-toggle').textContent=registering?'Already a member? Sign in':'New here? Create an account';
     el('account-password').autocomplete=registering?'new-password':'current-password';
     el('account-password').minLength=registering?8:1;el('account-error').classList.remove('visible');
