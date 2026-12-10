@@ -12,6 +12,8 @@ window.NodeYouTube = (() => {
   let unavailable=null,playbackDetails=null;
   let homeSearchFallback=false;
   let channel=null,creatorItems=[],channelReturn=null;
+  const categoryIds=new Map([['gaming','20'],['rainbow six siege','20'],['music','10'],
+    ['educational tutorials','27'],['technology','28'],['science','28']]);
   const searchType=()=>el('youtube-search-type')?.value==='creators'?'creators':'videos';
   const validId=id=>/^[A-Za-z0-9_-]{11}$/.test(id||'');
   const validChannel=id=>/^UC[A-Za-z0-9_-]{22}$/.test(id||'');
@@ -374,6 +376,8 @@ window.NodeYouTube = (() => {
     try{
       const format=mode==='shorts'?'shorts':videoList?(el('youtube-format')?.value||'videos'):'all';
       const options={q:mode==='shorts'?(lastQuery||'popular'):lastQuery,order:el('youtube-order').value==='date'?'date':'relevance',fresh:!append,shorts:mode==='shorts',format,...(append&&nextPage?{pageToken:nextPage}:{})};
+      const categoryId=(mode==='search'||mode==='shorts')&&categoryIds.get(lastQuery.toLowerCase());
+      if(categoryId)options.categoryId=categoryId;
       if(videoList&&el('youtube-format-note')){
         const note=el('youtube-format-note');
         note.hidden=format==='all';
@@ -456,6 +460,7 @@ window.NodeYouTube = (() => {
       // Empty/filtered pages may still have a valid following page.
       nextPage=typeof data.nextPageToken==='string'&&data.nextPageToken!==options.pageToken?data.nextPageToken:'';more.hidden=(mode==='shorts'&&shortItems.length>0)||!nextPage;
       if(mode==='search'&&options.order==='date'&&data.order!=='date')showError('Your home launcher needs the sorting update. Run the updated Desktop 1.cmd on your home PC, then search again. Only the loaded videos are sorted for now.');
+      if(categoryId&&data.categoryId!==categoryId)showError('Using keyword search until Desktop 1 loads the category update.');
       status(mode==='channel'?(results.children.length?'Latest uploads':nextPage?'Load more to see additional uploads.':'No playable uploads found.'):mode==='shorts'?(shortItems.length?'':'No Shorts found. Try another search.'):results.children.length?(mode==='home'?'Fresh videos from YouTube':`${results.children.length} videos for “${lastQuery}”`):nextPage?'No videos on this page. Load more to continue.':'No videos found. Try a different search.');
       if(mode==='shorts'&&shortIndex<0&&shortItems.length)openShort(0,false);
     }catch(failure){if(version===searchVersion&&generation===epoch){showError(failure.message);status('Search did not finish. Submit your search again to retry.');}}
@@ -510,7 +515,10 @@ window.NodeYouTube = (() => {
   el('youtube-shorts').addEventListener('click',browseShorts);
   el('youtube-shorts-prev').addEventListener('click',()=>stepShort(-1));el('youtube-shorts-next').addEventListener('click',()=>stepShort(1));
   el('youtube-history-filter').addEventListener('input',renderHistory);
-  for(const button of document.querySelectorAll('[data-youtube-query]'))button.addEventListener('click',()=>searchFor(button.dataset.youtubeQuery,'videos'));
+  for(const button of document.querySelectorAll('[data-youtube-query]'))button.addEventListener('click',()=>{
+    el('youtube-order').value='date';
+    searchFor(button.dataset.youtubeQuery,'videos');
+  });
   el('youtube-history').addEventListener('click',showHistory);el('youtube-history-top').addEventListener('click',showHistory);
   el('youtube-menu').addEventListener('click',()=>{const collapsed=area.classList.toggle('yt-menu-collapsed');el('youtube-menu').setAttribute('aria-expanded',String(!collapsed));});
   more.addEventListener('click',()=>{if(nextPage)search(true);});
