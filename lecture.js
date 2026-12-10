@@ -8,7 +8,7 @@
     el('lecture-name').disabled=!!session;
     el('lecture-start').disabled=!directory || !!session;
     el('lecture-stop').disabled=!session?.capturing || session.stopping;
-    el('nav-recorder').textContent=session?.capturing?'● Recording':'Audio recorder';
+    el('nav-recorder').textContent=session?.capturing?'● recorder (recording)':'recorder';
   }
   async function folder(name){
     const root=await navigator.storage.getDirectory();

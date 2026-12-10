@@ -251,6 +251,7 @@ accountForm.addEventListener('submit',async event=>{
     if (blankViewerOption && !blankViewerOption.hidden && $('blank-viewer').checked) {
       await openBlankSignIn(name,password,$('account-password').autocomplete==='new-password');
       $('account-password').value='';
+      window.close();
       return;
     }
     const user=await window.ConnectPortal.login(name,password);
