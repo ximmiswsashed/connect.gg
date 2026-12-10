@@ -13,23 +13,26 @@ async function openBlankSignIn(name, password, registering) {
   frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
   frame.allowFullscreen = true;
   frame.src = window.location.href;
-  try {
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('The new tab did not load. Try again.')), 30000);
-      frame.onload = () => { clearTimeout(timeout); resolve(); };
-      viewer.document.body.append(frame);
-    });
-    const doc = frame.contentDocument;
-    if (!doc || doc.URL !== window.location.href || !frame.contentWindow.ConnectPortal ||
-        !doc.getElementById('blank-viewer')) throw new Error('The new tab could not load Node. Try again.');
-    if (registering) doc.getElementById('account-toggle').click();
-    doc.getElementById('account-name').value = name;
-    doc.getElementById('account-password').value = password;
-    doc.getElementById('account-form').requestSubmit();
-  } catch (error) {
-    viewer.close();
-    throw error;
+  const sourceTab = window;
+  const sourceURL = sourceTab.location.href;
+  viewer.document.body.append(frame);
+  const deadline = Date.now() + 30000;
+  let doc;
+  while (true) {
+    if (viewer.closed) throw new Error('The viewer tab was closed. Try signing in again.');
+    doc = frame.contentDocument;
+    if (doc?.URL === sourceURL && frame.contentWindow.ConnectPortal &&
+        doc.getElementById('account-form')?.dataset.signInReady === 'true') break;
+    if (Date.now() >= deadline) throw new Error('Node is still loading in the new tab. Sign in there when it is ready.');
+    await new Promise(resolve => setTimeout(resolve, 100));
   }
+  if (registering) doc.getElementById('account-toggle').click();
+  doc.getElementById('account-name').value = name;
+  doc.getElementById('account-password').value = password;
+  doc.addEventListener('node:sign-in-complete', () => {
+    if (sourceTab === sourceTab.top && sourceTab !== viewer) sourceTab.close();
+  }, {once:true});
+  doc.getElementById('account-form').requestSubmit();
 }
 if ($('viewer-build')) $('viewer-build').textContent = 'Node';
 const accountPage = $('account-page'), accountForm = $('account-form');
@@ -251,7 +254,6 @@ accountForm.addEventListener('submit',async event=>{
     if (blankViewerOption && !blankViewerOption.hidden && $('blank-viewer').checked) {
       await openBlankSignIn(name,password,$('account-password').autocomplete==='new-password');
       $('account-password').value='';
-      window.close();
       return;
     }
     const user=await window.ConnectPortal.login(name,password);
@@ -261,11 +263,14 @@ accountForm.addEventListener('submit',async event=>{
     try { await restoreComputers(derived.key); } catch (_) { /* Keep login usable if old local settings were damaged. */ }
     storageKey=derived.key;accountPassword=user.admin?password:'';
     $('account-password').value='';transitionTo(dashPage);
+    document.dispatchEvent(new Event('node:sign-in-complete'));
   } catch(errorValue) {
     error.textContent=errorValue.message+(errorValue.retryAfter?' Try again in '+Math.ceil(errorValue.retryAfter/60)+' minute(s).':'');
     error.classList.add('visible');accountPassword='';storageKey=null;accountIsAdmin=false;
   } finally {submit.disabled=false;}
 });
+
+accountForm.dataset.signInReady='true';
 
 async function startMonitorOverlay() {
   if (overlayStarting) return;

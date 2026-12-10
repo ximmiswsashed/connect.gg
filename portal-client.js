@@ -211,7 +211,7 @@ window.ConnectPortal = (() => {
     window.NodeSoundCloud?.onAccount(user);
     window.NodeYouTube?.onAccount(user);
     window.NodeTwitch?.reset();
-    el('signed-in-name').textContent=user.name+(user.admin?' · Admin':'');el('nav-computers').hidden=false;
+    el('signed-in-name').textContent=user.name+(user.admin?' · Owner':'');el('nav-computers').hidden=false;
     const topics=await api('/api/topics',null,'GET');
     el('game-topic').replaceChildren(...topics.topics.map(topic=>{const option=document.createElement('option');option.value=option.textContent=topic;return option;}));
     view(user.admin?'computers':'game');clearInterval(poll);poll=setInterval(refresh,750);
