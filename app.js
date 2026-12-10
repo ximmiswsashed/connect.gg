@@ -1,26 +1,35 @@
 /* Node viewer — paired streaming and native pointer control, protocol 2. */
 const $ = id => document.getElementById(id);
-const blankViewerLaunch = $('blank-viewer-launch');
-if (blankViewerLaunch && window.top === window.self) {
-  blankViewerLaunch.hidden = false;
-  blankViewerLaunch.addEventListener('click', () => {
-    const viewer = window.open('about:blank', '_blank');
-    const status = $('blank-viewer-status');
-    if (!viewer) {
-      status.textContent = 'Allow pop-ups for Node and try again.';
-      status.hidden = false;
-      return;
-    }
-    status.hidden = true;
-    viewer.opener = null;
-    viewer.document.title = 'Login';
-    const frame = viewer.document.createElement('iframe');
-    frame.title = 'Node workspace';
-    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-    frame.allowFullscreen = true;
-    frame.src = window.location.href;
-    viewer.document.body.append(frame);
-  });
+const blankViewerOption = $('blank-viewer-option');
+if (blankViewerOption) blankViewerOption.hidden = window.top !== window.self;
+
+async function openBlankSignIn(name, password, registering) {
+  const viewer = window.open('about:blank', '_blank');
+  if (!viewer) throw new Error('Allow pop-ups or turn off Blank tab to sign in here.');
+  viewer.opener = null;
+  viewer.document.title = 'Login';
+  const frame = viewer.document.createElement('iframe');
+  frame.title = 'Node workspace';
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+  frame.allowFullscreen = true;
+  frame.src = window.location.href;
+  try {
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('The new tab did not load. Try again.')), 30000);
+      frame.onload = () => { clearTimeout(timeout); resolve(); };
+      viewer.document.body.append(frame);
+    });
+    const doc = frame.contentDocument;
+    if (!doc || doc.URL !== window.location.href || !frame.contentWindow.ConnectPortal ||
+        !doc.getElementById('blank-viewer')) throw new Error('The new tab could not load Node. Try again.');
+    if (registering) doc.getElementById('account-toggle').click();
+    doc.getElementById('account-name').value = name;
+    doc.getElementById('account-password').value = password;
+    doc.getElementById('account-form').requestSubmit();
+  } catch (error) {
+    viewer.close();
+    throw error;
+  }
 }
 if ($('viewer-build')) $('viewer-build').textContent = 'Node';
 const accountPage = $('account-page'), accountForm = $('account-form');
@@ -239,6 +248,11 @@ accountForm.addEventListener('submit',async event=>{
   const name=$('account-name').value.trim(),password=$('account-password').value;
   const submit=$('account-submit');submit.disabled=true;
   try {
+    if (blankViewerOption && !blankViewerOption.hidden && $('blank-viewer').checked) {
+      await openBlankSignIn(name,password,$('account-password').autocomplete==='new-password');
+      $('account-password').value='';
+      return;
+    }
     const user=await window.ConnectPortal.login(name,password);
     accountIsAdmin=!!user.admin;
     savedComputersKey=user.admin?SAVED_COMPUTERS:SAVED_COMPUTERS+'.'+user.name.normalize('NFKC').toLowerCase();

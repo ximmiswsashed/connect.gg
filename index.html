@@ -60,8 +60,7 @@
         <button type="submit" class="btn-login" id="account-submit">Sign in</button>
       </form>
       <button type="button" class="pc-action" id="account-toggle">New here? Create an account</button>
-      <button type="button" class="pc-action" id="blank-viewer-launch" hidden>Open Node in about:blank</button>
-      <p id="blank-viewer-status" role="status" hidden></p>
+      <label class="pc-action" id="blank-viewer-option" hidden><input type="checkbox" role="switch" id="blank-viewer" checked> Blank tab</label>
       <p class="auth-note">Your computers. A little closer.</p>
     </div></div>
   </section>
@@ -510,6 +509,6 @@
   <script src="twitch.js?v=20261201-twitch-v1"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>
-  <script src="app.js?v=20261208-tab-title"></script>
+  <script src="app.js?v=20261210-blank-toggle"></script>
 </body>
 </html>
