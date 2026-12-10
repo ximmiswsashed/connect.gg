@@ -32,10 +32,10 @@ async function openBlankSignIn(name, password, registering) {
     doc.getElementById('account-password').value = password;
     let submitted = false;
     doc.addEventListener('node:sign-in-settled', () => { submitted = true; }, {once:true});
-    doc.addEventListener('node:sign-in-complete', () => {
-      if (sourceTab === sourceTab.top && sourceTab !== viewer) sourceTab.close();
-    }, {once:true});
-    doc.getElementById('account-form').requestSubmit();
+    const form = doc.getElementById('account-form');
+    if (!form.reportValidity()) return true;
+    form.requestSubmit();
+    if (!viewer.closed && sourceTab === sourceTab.top && sourceTab !== viewer) sourceTab.close();
     while (!submitted && !viewer.closed) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
@@ -279,7 +279,6 @@ accountForm.addEventListener('submit',async event=>{
     try { await restoreComputers(derived.key); } catch (_) { /* Keep login usable if old local settings were damaged. */ }
     storageKey=derived.key;accountPassword=user.admin?password:'';
     $('account-password').value='';transitionTo(dashPage);
-    document.dispatchEvent(new Event('node:sign-in-complete'));
   } catch(errorValue) {
     error.textContent=errorValue.message+(errorValue.retryAfter?' Try again in '+Math.ceil(errorValue.retryAfter/60)+' minute(s).':'');
     error.classList.add('visible');accountPassword='';storageKey=null;accountIsAdmin=false;
