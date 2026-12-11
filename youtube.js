@@ -11,7 +11,6 @@ window.NodeYouTube = (() => {
   let playerTimeout=null,watchingShort=false;
   let unavailable=null,playbackDetails=null;
   let homeSearchFallback=false;
-  let englishOnly=true,historyVersion=0;
   let subscriptions=null, subscriptionBusy=false;
   let channel=null,creatorItems=[],channelReturn=null;
   const categoryIds=new Map([['gaming','20'],['rainbow six siege','20'],['music','10'],
@@ -416,7 +415,7 @@ window.NodeYouTube = (() => {
     el('youtube-sort-row').hidden=!videoList||!stage.hidden;
     try{
       const format=mode==='subscriptions'?'videos':mode==='shorts'?'shorts':videoList?(el('youtube-format')?.value||'videos'):'all';
-      const options={audioLanguage:englishOnly?'en':'all',q:mode==='shorts'?(lastQuery||'popular'):lastQuery,order:el('youtube-order').value==='date'?'date':'relevance',fresh:!append,shorts:mode==='shorts',format,...(append&&nextPage?{pageToken:nextPage}:{})};
+      const options={audioLanguage:'all',q:mode==='shorts'?(lastQuery||'popular'):lastQuery,order:el('youtube-order').value==='date'?'date':'relevance',fresh:!append,shorts:mode==='shorts',format,...(append&&nextPage?{pageToken:nextPage}:{})};
       const categoryId=(mode==='search'||mode==='shorts')&&categoryIds.get(lastQuery.toLowerCase());
       if(categoryId)options.categoryId=categoryId;
       if(videoList&&el('youtube-format-note')){
@@ -461,10 +460,9 @@ window.NodeYouTube = (() => {
         if(data.channel?.id!==channel.id)throw new Error('This channel could not load.');
         channel=data.channel;if(stage.hidden)renderChannel();
       }
-      if(englishOnly&&data.audioLanguage!=='en')throw new Error('Restart Desktop 1 with the updated PC1 launcher to load English-only videos.');
       if(format!=='all'&&data.format!==format)throw new Error('Run the updated Desktop 1 launcher to use the video format filters.');
       for(const item of data.items||[]){if(!validId(item?.id?.videoId))continue;
-        const value={externalOnly:item.externalOnly===true,englishAudio:englishOnly,video:item.id.videoId,title:String(item.snippet?.title||'YouTube video'),channel:String(item.snippet?.channelTitle||'YouTube'),channelId:validChannel(item.snippet?.channelId)?item.snippet.channelId:'',publishedAt:uploadDate(item.snippet?.publishedAt)?item.snippet.publishedAt:'',position:0,duration:Number.isFinite(item.duration)&&item.duration>0?item.duration:0,live:item.snippet?.liveBroadcastContent==='live',updated:Date.now()/1000};
+        const value={externalOnly:item.externalOnly===true,video:item.id.videoId,title:String(item.snippet?.title||'YouTube video'),channel:String(item.snippet?.channelTitle||'YouTube'),channelId:validChannel(item.snippet?.channelId)?item.snippet.channelId:'',publishedAt:uploadDate(item.snippet?.publishedAt)?item.snippet.publishedAt:'',position:0,duration:Number.isFinite(item.duration)&&item.duration>0?item.duration:0,live:item.snippet?.liveBroadcastContent==='live',updated:Date.now()/1000};
         if(mode==='shorts'){if(shortItems.some(row=>row.video===value.video))continue;shortItems.push(value);}
         else {
           const existing=searchItems.findIndex(row=>row.video===value.video);
@@ -494,7 +492,7 @@ window.NodeYouTube = (() => {
       nextPage=typeof data.nextPageToken==='string'&&data.nextPageToken!==options.pageToken?data.nextPageToken:'';more.hidden=(mode==='shorts'&&shortItems.length>0)||!nextPage;
       if(mode==='search'&&options.order==='date'&&data.order!=='date')showError('Your home launcher needs the sorting update. Run the updated Desktop 1.cmd on your home PC, then search again. Only the loaded videos are sorted for now.');
       if(categoryId&&data.categoryId!==categoryId)showError('Using keyword search until Desktop 1 loads the category update.');
-      status(mode==='subscriptions'?(data.subscriptionCount===0?'Subscribe to a creator to see their newest videos here.':results.children.length?'Latest videos from your subscriptions':englishOnly?'No English videos found among recent uploads.':'No videos found among recent uploads.'):mode==='channel'?(results.children.length?'Latest uploads':nextPage?'Load more to see additional uploads.':'No playable uploads found.'):mode==='shorts'?(shortItems.length?'':'No Shorts found. Try another search.'):results.children.length?(mode==='home'?'Fresh videos from YouTube':`${results.children.length} videos for “${lastQuery}”`):nextPage?'No videos on this page. Load more to continue.':'No videos found. Try a different search.');
+      status(mode==='subscriptions'?(data.subscriptionCount===0?'Subscribe to a creator to see their newest videos here.':results.children.length?'Latest videos from your subscriptions':'No videos found among recent uploads.'):mode==='channel'?(results.children.length?'Latest uploads':nextPage?'Load more to see additional uploads.':'No playable uploads found.'):mode==='shorts'?(shortItems.length?'':'No Shorts found. Try another search.'):results.children.length?(mode==='home'?'Fresh videos from YouTube':`${results.children.length} videos for “${lastQuery}”`):nextPage?'No videos on this page. Load more to continue.':'No videos found. Try a different search.');
       if(mode==='shorts'&&shortIndex<0&&shortItems.length)openShort(0,false);
     }catch(failure){if(version===searchVersion&&generation===epoch){showError(failure.message);status('Search did not finish. Submit your search again to retry.');}}
     finally{if(version===searchVersion&&generation===epoch){loading=false;searchButton.disabled=more.disabled=false;area.setAttribute('aria-busy','false');if(mode==='shorts')updateShortControls();}}
@@ -516,38 +514,28 @@ window.NodeYouTube = (() => {
   });
   el('youtube-channel-back')?.addEventListener('click',goBackFromChannel);
   function loadHistory(){
-    const generation=epoch,version=++historyVersion;
+    const generation=epoch;
     let saved=[];
     try{saved=JSON.parse(localStorage.getItem(storageKey())||'[]').filter(clean).slice(0,200);}catch(_){}
-    history=englishOnly?[]:saved;
-    api('history',{audioLanguage:englishOnly?'en':'all',localIds:saved.map(item=>item.video)}).then(data=>{
-      if(generation!==epoch||version!==historyVersion)return;
-      if(englishOnly&&data.audioLanguage!=='en')return;
-      const merged=new Map((data.items||[]).filter(clean).map(item=>[item.video,{...item,englishAudio:englishOnly}]));
-      const allowed=new Set(data.allowedLocal||[]);
-      const local=saved.filter(item=>!englishOnly||allowed.has(item.video)).map(item=>({...item,englishAudio:englishOnly}));
-      for(const item of [...local,...history]){if(!merged.has(item.video)||merged.get(item.video).updated<item.updated){merged.set(item.video,item);pending.set(item.video,item);}}
+    history=saved;
+    api('history',{audioLanguage:'all'}).then(data=>{
+      if(generation!==epoch)return;
+      const merged=new Map((data.items||[]).filter(clean).map(item=>[item.video,item]));
+      for(const item of history){
+        if(!merged.has(item.video)||merged.get(item.video).updated<item.updated){
+          merged.set(item.video,item);pending.set(item.video,item);
+        }
+      }
       history=[...merged.values()].sort((a,b)=>b.updated-a.updated).slice(0,200);persist();sync();
       try{localStorage.removeItem('node.youtube.apiKey.v1');}catch(_){}
-      if(generation!==epoch||version!==historyVersion)return;
+      if(generation!==epoch)return;
       if(active&&!current&&!explicitBrowse&&!showingHistory&&history.length){
         if(canResume(history[0]))play(history[0],false);
         else if(!loading&&!results.children.length)browseHome(false);
       }
       if(showingHistory)renderHistory();
-    }).catch(()=>{if(generation===epoch&&version===historyVersion)el('youtube-history-status').textContent='Account history is offline. Videos saved on this device are still available.';});
+    }).catch(()=>{if(generation===epoch)el('youtube-history-status').textContent='Account history is offline. Videos saved on this device are still available.';});
   }
-  el('youtube-english-only').addEventListener('change',()=>{
-    englishOnly=el('youtube-english-only').checked;
-    if(!account)return;
-    pause();current=null;
-    loadHistory();
-    if(showingHistory||browseMode==='history')showHistory();
-    else if(browseMode==='subscriptions')browseSubscriptions();
-    else if(browseMode==='shorts')browseShorts();
-    else if(browseMode==='creators')searchFor(lastQuery,'creators');
-    else refreshVideoList();
-  });
   function refreshVideoList(){
     if(browseMode==='home')browseHome();
     else if(browseMode==='search')searchFor(lastQuery);
@@ -592,7 +580,6 @@ window.NodeYouTube = (() => {
   document.addEventListener('visibilitychange',()=>{if(document.hidden){snapshot();sync();}});window.addEventListener('pagehide',()=>{snapshot();sync();});
   return {
     onAccount(next){
-      englishOnly=true;el('youtube-english-only').checked=true;
       subscriptions=null;subscriptionBusy=false;
       creatorItems=[];channel=null;channelReturn=null;
       el('youtube-channel-view').hidden=true;
