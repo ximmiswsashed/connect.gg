@@ -332,6 +332,7 @@
         <div class="yt-shell">
           <aside id="youtube-sidebar" class="yt-sidebar" aria-label="Video navigation">
             <button id="youtube-home" class="yt-sidebar-button" type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg><span>Home</span></button>
+            <button id="youtube-subscriptions" class="yt-sidebar-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M4 6h16M3 9h18v12H3z"/><path d="m10 12 5 3-5 3z"/></svg><span>Subscriptions</span></button>
             <button id="youtube-shorts" class="yt-sidebar-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3-9 5a4 4 0 0 0 0 7l3 1-3 2a2 2 0 0 0 3 3l9-5a4 4 0 0 0 0-7l-3-1 3-2a2 2 0 0 0-3-3Z"/><path d="m10 9 5 3-5 3Z"/></svg><span>Shorts</span></button>
             <button id="youtube-history" class="yt-sidebar-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>History</span></button>
             <button class="yt-sidebar-button" type="button" data-youtube-query="gaming"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10c3 0 4 3 4 8s-3 5-6 1H9c-3 4-6 4-6-1s1-8 4-8zM6 12h4M8 10v4M15 12h.01M18 13h.01"/></svg><span>Gaming</span></button>
@@ -355,6 +356,7 @@
               <p id="youtube-channel-handle" hidden></p>
               <p id="youtube-channel-description" hidden></p>
               <div class="yt-watch-actions">
+                <button id="youtube-subscribe" class="pc-action" type="button" aria-pressed="false" disabled>Subscribe</button>
                 <button id="youtube-channel-back" class="pc-action" type="button">Back</button>
                 <a id="youtube-channel-open" class="pc-action" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
               </div>
@@ -501,11 +503,11 @@
 
   <script src="connect-config.js?v=20260927-connect-v16"></script>
   <script src="lecture.js?v=20261210-recorder"></script>
-  <script src="portal-client.js?v=20261210-owner"></script>
+  <script src="portal-client.js?v=20261211-subfeed"></script>
   <script src="kmk.js?v=1"></script>
   <script src="audius-core.js?v=20261105-audius-v1"></script>
   <script src="audius.js?v=20261105-audius-v1"></script>
-  <script src="youtube.js?v=20261210-categories"></script>
+  <script src="youtube.js?v=20261211-subscriptions"></script>
   <script src="twitch.js?v=20261201-twitch-v1"></script>
   <script src="shooter.js?v=20261027-combat-v20"></script>
   <script src="rtc-viewer.js?v=20261014-rtc-v3"></script>

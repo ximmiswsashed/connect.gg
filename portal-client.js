@@ -292,6 +292,6 @@ window.ConnectPortal = (() => {
   document.addEventListener('visibilitychange',()=>document.body.classList.toggle('motion-paused',document.hidden));
   return {login,logout,view,request:(path,data)=>{
     if(!token||!['/api/youtube/','/api/soundcloud/','/api/twitch/','/api/kmk/'].some(prefix=>path.startsWith(prefix)))return Promise.reject(new Error('Please sign in again.'));
-    return api(path,data,'POST',16000);
+    return api(path,data,'POST',path==='/api/youtube/subfeed'?60000:16000);
   }};
 })();
