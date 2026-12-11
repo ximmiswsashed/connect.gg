@@ -250,7 +250,10 @@ window.NodeYouTube = (() => {
   }
   function card(item,historyCard=false){
     const card=document.createElement('article');card.className='youtube-result';
-    const button=document.createElement('button');button.type='button';button.className='youtube-play';button.setAttribute('aria-label',`Play ${item.title}${item.position?' from '+time(item.position):''}`);
+    const button=document.createElement(item.externalOnly?'a':'button');
+    if(item.externalOnly){button.href='https://www.youtube.com/watch?v='+item.video;button.target='_blank';button.rel='noopener noreferrer';}
+    else button.type='button';
+    button.className='youtube-play';button.setAttribute('aria-label',`Play ${item.title}${item.position?' from '+time(item.position):''}`);
     const image=document.createElement('img');image.className='youtube-thumb';image.src=`https://i.ytimg.com/vi/${item.video}/hqdefault.jpg`;image.alt='';image.loading='lazy';
     const thumbnail=document.createElement('span');thumbnail.className='yt-thumbnail';thumbnail.append(image);
     const length=item.live?'Live':item.duration>0?time(item.duration):'';
@@ -266,6 +269,7 @@ window.NodeYouTube = (() => {
       const progress=document.createElement('progress');progress.max=item.duration||1;progress.value=item.position;progress.setAttribute('aria-label','Video progress');
       const detail=document.createElement('span');detail.className='yt-watch-time';detail.textContent=`${time(item.position)}${item.duration?' / '+time(item.duration):''} · ${new Date(item.updated*1000).toLocaleString()}`;card.append(progress,detail);
     }
+    if(item.externalOnly){button.setAttribute('aria-label','Watch '+item.title+' on YouTube');button.title='Watch on YouTube';return card;}
     button.addEventListener('click',()=>{const saved=history.find(row=>row.video===item.video);play(saved?{...item,...saved,duration:item.duration||saved.duration,channelId:item.channelId||saved.channelId,publishedAt:item.publishedAt||saved.publishedAt}:item);});return card;
   }
   function setAvatar(image,entry){
@@ -407,6 +411,8 @@ window.NodeYouTube = (() => {
     const version=++searchVersion,generation=epoch,mode=browseMode;loading=true;searchButton.disabled=more.disabled=true;showError('');status(mode==='subscriptions'?'Loading subscriptions…':mode==='home'?'Loading videos…':mode==='shorts'?'Loading Shorts…':mode==='channel'?'Loading uploads…':mode==='creators'?'Finding creators…':'Searching YouTube…');
     area.setAttribute('aria-busy','true');
     const videoList=['home','channel','search'].includes(mode);
+    const orderField=el('youtube-order').parentElement;
+    if(orderField)orderField.hidden=mode==='channel';
     el('youtube-sort-row').hidden=!videoList||!stage.hidden;
     try{
       const format=mode==='subscriptions'?'videos':mode==='shorts'?'shorts':videoList?(el('youtube-format')?.value||'videos'):'all';
@@ -422,18 +428,9 @@ window.NodeYouTube = (() => {
       try{
         const action={home:'feed',creators:'creators',channel:'channel',subscriptions:'subfeed'}[mode]||'search';
         if(mode==='channel'){
-          const entry=channel;
-          // Older launchers expose uploads but cannot classify their format. Use
-          // their filtered search and keep only results belonging to this channel.
-          if(!append||!entry.searchFallback)data=await api('channel',{...options,id:entry.id});
-          if(version!==searchVersion||generation!==epoch)return;
-          if(format!=='all'&&data?.format!==format){
-            const metadata=data?.channel||entry;
-            if(metadata.id!==entry.id)throw new Error('This channel could not load.');
-            const matches=await api('search',{...options,q:metadata.handle||metadata.name});
-            data={...matches,channel:{...metadata,searchFallback:true},
-              items:(matches.items||[]).filter(item=>item.snippet?.channelId===entry.id)};
-          }
+          const params={id:channel.id,audioLanguage:options.audioLanguage,format,order:'date',fresh:!append};
+          if(append&&nextPage)params.pageToken=nextPage;
+          data=await api('channel',params);
         }else if(mode==='home'&&append&&homeSearchFallback){
           data=await api('search',{...options,q:'videos'});
         }else{
@@ -467,7 +464,7 @@ window.NodeYouTube = (() => {
       if(englishOnly&&data.audioLanguage!=='en')throw new Error('Restart Desktop 1 with the updated PC1 launcher to load English-only videos.');
       if(format!=='all'&&data.format!==format)throw new Error('Run the updated Desktop 1 launcher to use the video format filters.');
       for(const item of data.items||[]){if(!validId(item?.id?.videoId))continue;
-        const value={englishAudio:englishOnly,video:item.id.videoId,title:String(item.snippet?.title||'YouTube video'),channel:String(item.snippet?.channelTitle||'YouTube'),channelId:validChannel(item.snippet?.channelId)?item.snippet.channelId:'',publishedAt:uploadDate(item.snippet?.publishedAt)?item.snippet.publishedAt:'',position:0,duration:Number.isFinite(item.duration)&&item.duration>0?item.duration:0,live:item.snippet?.liveBroadcastContent==='live',updated:Date.now()/1000};
+        const value={externalOnly:item.externalOnly===true,englishAudio:englishOnly,video:item.id.videoId,title:String(item.snippet?.title||'YouTube video'),channel:String(item.snippet?.channelTitle||'YouTube'),channelId:validChannel(item.snippet?.channelId)?item.snippet.channelId:'',publishedAt:uploadDate(item.snippet?.publishedAt)?item.snippet.publishedAt:'',position:0,duration:Number.isFinite(item.duration)&&item.duration>0?item.duration:0,live:item.snippet?.liveBroadcastContent==='live',updated:Date.now()/1000};
         if(mode==='shorts'){if(shortItems.some(row=>row.video===value.video))continue;shortItems.push(value);}
         else {
           const existing=searchItems.findIndex(row=>row.video===value.video);
@@ -477,7 +474,7 @@ window.NodeYouTube = (() => {
       }
       if(mode!=='shorts'){
         let displayed=searchItems;
-        if(mode==='subscriptions'||options.order==='date'){
+        if(mode==='channel'||mode==='subscriptions'||options.order==='date'){
           const timestamp=item=>uploadDate(item.publishedAt)?.getTime()??-Infinity;
           displayed=[...searchItems].sort((a,b)=>timestamp(b)-timestamp(a));
         }else if(mode==='search'){
